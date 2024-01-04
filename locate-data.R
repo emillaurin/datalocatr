@@ -34,10 +34,7 @@
 ################################################################################
 # Use which tk_list_dialog, which is a customized version of tk_select.list(), 
 # but fall back to tk_select.list if necessary
-script_dir = tryCatch(dirname(sys.frame(1)$ofile),
-         error = function(e){
-           getwd()
-         })
+script_dir = utils::getSrcDirectory(function(dummy) {dummy})
 
 tryCatch(source(file.path(script_dir, "tk_list_dialog_custom.R")),
          error = function(e){ 
