@@ -34,10 +34,15 @@
 ################################################################################
 # Use which tk_list_dialog, which is a customized version of tk_select.list(), 
 # but fall back to tk_select.list if necessary
-tryCatch(source("tk_list_dialog_custom.R"),
+script_dir = tryCatch(dirname(sys.frame(1)$ofile),
+         error = function(e){
+           getwd()
+         })
+
+tryCatch(source(file.path(script_dir, "tk_list_dialog_custom.R")),
          error = function(e){ 
            # simply use the built-in 
-           tk_list_dialog = tk_select.list()}
+           tk_list_dialog = tcltk::tk_select.list()}
          )
 
 ################################################################################
