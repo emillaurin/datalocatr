@@ -270,6 +270,9 @@ confirm_and_locate_sub = function(file,
   
 }
 
+# wrapper for alternate name
+confirm_and_locate_table = function(...) { confirm_and_locate_sub(...) }
+
 ################################################################################
 select_inputs = function(file_caption = NA, sub_caption = NA){
   
@@ -300,4 +303,5 @@ confirm_and_locate_inputs = function(expected_file,
   return(list(file = Conf_File, sub = Conf_Sub))
   
 }
+
 
