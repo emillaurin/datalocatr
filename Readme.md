@@ -1,4 +1,4 @@
-# locate-data
+# datalocatr (Data Locator)
 
 A set of functions to help confirm and locate data files and sub-elements, such
 as excel sheets, database tables, saved-queries or views, spatial layers, etc.
@@ -11,20 +11,19 @@ as excel sheets, database tables, saved-queries or views, spatial layers, etc.
 
 ## Functions:
 
-- locate_file    (a wrapper for tk_file chooser, with a few extras such as default directory and raising window to avoid it hiding behind RStudio. )
-- list_subs      (show all tables/sheets/layers/views/saved-queries in a given Excel, Access, SQLite or Spatial (vector) file)
-- locate_sub     (a selection list to choose a sub (sheet/layer/view/saved-query))
-- confirm_file   (tests for existence of file. If locate = TRUE, will prompt user to select/find the file if not originally found. Return file path or FALSE)
-- confirm_sub    (tests for existence of a sub, within 'file'. If locate = TRUE, will prompt user to select amongst existing tables, if not originally found. Returns sub name or FALSE)
-- confirm_and_locate_inputs  (combination of confirm_file and confirm_sub. Will confirm & locate them in order)
-locate_inputs  (combination of locate_file and locate_sub)
+- select_file         (a wrapper for tk_file chooser, with a few extras such as default directory and raising window to avoid it hiding behind RStudio. )
+- list_subs           (show all tables/sheets/layers/views/saved-queries in a given Excel, Access, SQLite or Spatial (vector) file)
+- select_sub          (a selection list to choose a sub (sheet/layer/view/saved-query))
+- confirm_and_locate_file   (tests for existence of file. Returns file path or FALSE)
+- confirm_and_locate_sub    (tests for existence of a sub, within 'file'. Returns sub name or FALSE)
+- confirm_and_locate_inputs  (combination of confirm_and_locate_file and confirm_and_locate_sub. Will confirm & locate them in order)
+
 
 ## Use
 
-    a_file = locate_file(theme = "clam")
-    b_file = confirm_file("expected_file.acccdb", locate = TRUE)
-    a_table = locate_sub(a_file)
-    the_table = confirm_table("test.db", "expected_table", locate = TRUE)
+    a_file = select_file(default_dir = "~/Desktop", caption = "Select a file...")
+    b_file = confirm_and_locate_file("expected_file.acccdb", locate = TRUE)
+    a_table = confirm_and_locate_sub("test.db", "expected_table", locate = TRUE)
 
 
 These are designed to work well with the **readfile** function. For example:
@@ -35,7 +34,7 @@ This will test for the expected inputs of the table (or view) test2 in the sqlit
 database test.db and read them into R. If these aren't found, the user will be prompted 
 to select the file and table/view in turn. 
 
-With the above, confirm_and_locate will test to see if the file 'test.db' exists, 
+With the above, confirm_and_locate_inputs() will test to see if the file 'test.db' exists, 
 and prompt the user to select an appropriate file if not. It will then test for
 a sub (table or view, in this case) named 'test2'. If it does not exist, it will
 prompt the user to select from a list of tables and views in the database.
