@@ -6,13 +6,14 @@
 #
 # Functions:
 
-# locate_file    (a wrapper for tk_file chooser, with a few extras such as default directory and raising window to avoid it hiding behind RStudio. )
+# select_file    (a wrapper for tk_file chooser, with a few extras such as default directory and raising window to avoid it hiding behind RStudio. )
 # list_subs      (show all tables/sheets/layers/views/saved-queries in a given Excel, Access, SQLite or Spatial (vector) file)
-# locate_sub     (a selection list to choose a sub (sheet/layer/view/saved-query))
-# confirm_file   (tests for existence of file. If locate = TRUE, will prompt user to select/find the file if not originally found. Return file path or FALSE)
-# confirm_sub    (tests for existence of a sub, within 'file'. If locate = TRUE, will prompt user to select amongst existing tables, if not originally found. Returns sub name or FALSE)
-# confirm_and_locate_inputs  (combination of confirm_file and confirm_sub. Will confirm & locate them in order)
-# locate_inputs  (combination of locate_file and locate_sub)
+# select_sub     (a selection list to choose a sub (sheet/layer/view/saved-query))
+#   select_table  (a wrapper of select_sub, for perhaps a more intuitive name)
+# confirm_and_locate_file   (tests for existence of file. If locate = TRUE, will prompt user to select/find the file if not originally found. Return file path or FALSE)
+# confirm_and_locate_sub    (tests for existence of a sub, within 'file'. If locate = TRUE, will prompt user to select amongst existing tables, if not originally found. Returns sub name or FALSE)
+# confirm_and_locate_inputs  (combination of confirm_and_locate_file and confirm_and_locate_sub. Will confirm & locate them in order)
+# select_inputs  (combination of select_file and select_sub)
 
 #
 # These are designed to work well with the readfile function.
@@ -36,14 +37,26 @@
 # but fall back to tk_select.list if necessary
 script_dir = utils::getSrcDirectory(function(dummy) {dummy})
 
-tryCatch(source(file.path(script_dir, "tk_list_dialog_custom.R")),
-         error = function(e){ 
-           # simply use the built-in 
-           tk_list_dialog = tcltk::tk_select.list()}
-         )
+if(script_dir == ""){
+  # Must be running it interactive
+  tryCatch(source("tk_list_dialog_custom.R"),
+           error = function(e){ 
+             # simply use the built-in 
+             tk_list_dialog = function(...) {tcltk::tk_select.list(...)}
+           }
+  )
+} else {
+  # likely sourced from aonther script
+  tryCatch(source(file.path(script_dir, "tk_list_dialog_custom.R")),
+           error = function(e){ 
+             # simply use the built-in 
+             tk_list_dialog = function(...) {tcltk::tk_select.list(...)}
+           }
+  )
+}
 
 ################################################################################
-locate_file = function(default_dir = "", default_file = "",
+select_file = function(default_dir = "", default_file = "",
                        caption = NA,  multi = FALSE, filter_list = NA, filters = NA ) {
   
   if(is.na(caption)) caption = "Select Input File"
@@ -102,6 +115,8 @@ list_subs = function(file){
     
     Tables = readxl::excel_sheets(file)
     
+    return(Tables)  
+    
   }
   
   if(file_extension %in% c("gpkg", "shp", "spatialite", "kml", "kmz", "nc4", "grb", "gdb", 
@@ -115,6 +130,8 @@ list_subs = function(file){
     }
     
     Tables = sf::st_layers(file)$name
+    
+    return(Tables)  
     
   }
   
@@ -137,6 +154,8 @@ list_subs = function(file){
     
     RSQLite::dbDisconnect(db)
     
+    return(Tables)  
+    
   }
   
   if(file_extension == "accdb"){
@@ -158,18 +177,32 @@ list_subs = function(file){
     
     Tables = subset(RODBC::sqlTables(db), TABLE_TYPE %in% c("TABLE", "VIEW"))[["TABLE_NAME"]]
     RODBC::odbcClose(db)
+    
+    return(Tables)  
   }
   
-  return(Tables)  
+  
+  # Not working with a file-type configured
+  message(paste("No subs (Table/Sheet/Layer/View/Query) found in", file))
+  return(NULL)
 
 }
 
 ################################################################################
-locate_sub = function(file, caption = NA){
+select_sub = function(file, caption = NA){
+  
+  if(is.na(caption)) caption = paste("Select Table/Layer/Query/View")
+  
+  if(!exists(file)) {
+    Fl_Capt = paste0("file '", file, "' not found. Select file to ", caption)
+    print(Fl_Capt)
+    file = select_file(file,
+                       caption = Fl_Capt)
+  }
   
   Tables =  list_subs(file)
   if(is.null(Tables)) return(NA)
-  if(is.na(caption)) caption = paste("Select Table/Layer/Query/View")
+  
   
   Selected_Table = tk_list_dialog(choices = Tables, 
                                   multiple = FALSE,
@@ -180,21 +213,22 @@ locate_sub = function(file, caption = NA){
   
 }
 
+# wrapper with alternate name
+select_table = function(...) { select_sub(...) }
+
+
 ################################################################################
-confirm_file = function(expected_file, 
-                        locate = FALSE,
-                        caption = NA){
+confirm_and_locate_file = function(expected_file, 
+                                   caption = NA){
   # returns file path or FALSE if it cannot be confirmed
   
   if(!file.exists(expected_file)) {
     
-    if(!isTRUE(locate)) return(FALSE)
-    
-    if(is.na(caption)) caption = paste(expected_file, "not found. Please locate it")
+    if(is.na(caption)) caption = paste(expected_file, "not found. Please locate it!")
     
     print(caption)
     
-    Conf_File = locate_file(caption = caption,
+    Conf_File = select_file(caption = caption,
                        default_dir = dirname(expected_file),
                        default_file = basename(expected_file))
     
@@ -213,9 +247,8 @@ confirm_file = function(expected_file,
   
 
 ################################################################################
-confirm_sub = function(file, 
+confirm_and_locate_sub = function(file, 
                         expected_sub = NA,
-                        locate = FALSE,
                         caption = NA){
 
   if(!file.exists(file)) stop("file: ", file, " not found")
@@ -226,13 +259,11 @@ confirm_sub = function(file,
       
   }  
   
-  if(!isTRUE(locate)) return(FALSE)
-  
   if(is.na(caption)) {
     caption = paste0("Table/Sheet/Query: '", expected_sub, "' not found in '", file, "'.\nPlease select one of the existing:")
   }
   
-  Located_Sub = locate_sub(file, caption = caption)
+  Located_Sub = select_sub(file, caption = caption)
   # if user cancels table-select, it will return "". Set to FALSE for consistency
   # if(located_table == "") located_table = FALSE  # TBD. "" may still be acceptable in this case
   return(Located_Sub)
@@ -240,16 +271,16 @@ confirm_sub = function(file,
 }
 
 ################################################################################
-locate_inputs = function(file_caption = NA, sub_caption = NA){
+select_inputs = function(file_caption = NA, sub_caption = NA){
   
-  Loc_File = locate_file(caption = file_caption)
+  Sel_File = select_file(caption = file_caption)
   
-  if(isFALSE(loc_file) | loc_file == "") return(FALSE)
+#  if(isFALSE(loc_file) | loc_file == "") return(FALSE)
   
-  Loc_Sub = locate_table(file = Loc_File,
+  Sel_Sub = locate_table(file = Sel_File,
                            caption = sub_caption)
   
-  return(list(file = Loc_File, sub = Loc_Sub))
+  return(list(file = Sel_File, sub = Sel_Sub))
   
 }
 
@@ -260,11 +291,11 @@ confirm_and_locate_inputs = function(expected_file,
                           file_caption = NA,
                           sub_caption = NA){
   
-  Conf_File = confirm_file(expected_file, locate = locate, caption = file_caption)
+  Conf_File = confirm_and_locate_file(expected_file, caption = file_caption)
   
   if(Conf_File == FALSE) return(FALSE)
   
-  Conf_Sub = confirm_sub(Conf_File, expected_sub, locate = locate, caption = sub_caption)
+  Conf_Sub = confirm_and_locate_sub(Conf_File, expected_sub, caption = sub_caption)
   
   return(list(file = Conf_File, sub = Conf_Sub))
   
