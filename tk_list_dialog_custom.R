@@ -53,27 +53,46 @@ tk_list_dialog = function(choices,
   }
   
   # Define tk widgets -------
-  lbl = tcltk::ttklabel(parent=list_dialog, text = "Select from the list")
-  lstfrm = tcltk::ttkframe(parent=list_dialog, height = 250, width = 100)
+  lbl_title = tcltk::ttklabel(parent=list_dialog, text = title)
+  lbl_select = tcltk::ttklabel(parent=list_dialog, text = "Select from the list")
+  lstfrm = tcltk::ttkframe(parent=list_dialog)  #, height = 250, width = 100
   lstbox = tcltk::tklistbox(parent=lstfrm,   
                      height = 10,
                      listvariable = tcl_choices,
                      selectmode = select_mode,
-                     yscrollcommand = function(...)tkset(lstscrl,...) ) 
-  lstscrl = tcltk::ttkscrollbar(parent=lstfrm, 
+                     yscrollcommand = function(...)tkset(lstscrly,...),
+                     xscrollcommand = function(...)tkset(lstscrlx,...)) 
+  lstscrly = tcltk::ttkscrollbar(parent=lstfrm, 
                         command = function(...)tkyview(lstbox, ...))
-  btnok = tcltk::ttkbutton(parent=list_dialog, text = "OK", command  = selection_made)
-  btncancel = tcltk::ttkbutton(parent=list_dialog, text = "Cancel", command  = cancel_made)
+  lstscrlx = tcltk::ttkscrollbar(parent=lstfrm, 
+                                 orient = "horizontal",
+                                command = function(...)tkxview(lstbox, ...))
+  btnfrm = tcltk::ttkframe(parent=list_dialog) 
+  btnok = tcltk::ttkbutton(parent=btnfrm, text = "OK", command  = selection_made)
+  btncancel = tcltk::ttkbutton(parent=btnfrm, text = "Cancel", command  = cancel_made)
   
   # Grid (place widgets) -------------
-  tcltk::tkgrid(lbl, column = 0, row = 0, columnspan = 2, sticky="ew", padx=5, pady = 5)
-  tcltk::tkgrid(lstfrm, column = 0, row = 1, columnspan = 2, sticky="ew", padx=5, pady = 5)
-  tcltk::tkgrid(lstbox, column = 0, row = 0, sticky="nsew")
-  tcltk::tkgrid(lstscrl, column = 1, row=0, sticky="nse")
-  tcltk::tkgrid(btnok, column = 0, row = 2, stick="ew", padx=5, pady = 5)
-  tcltk::tkgrid(btncancel, column = 1, row = 2, sticky="ew", padx=5, pady = 5)
+  tcltk::tkgrid(lbl_title, column = 0, row = 0, sticky="nw", padx=5, pady = 5)
+  tcltk::tkgrid(lbl_select, column = 0, row = 1, sticky="ew", padx=5, pady = 5)
+  tcltk::tkgrid(lstfrm, column = 0, row = 2, sticky="nwes", padx=5, pady = 5)
+    tcltk::tkgrid(lstbox, column = 0, row = 0, sticky="nwes")
+    tcltk::tkgrid(lstscrly, column = 1, row=0, sticky="ns")
+    tcltk::tkgrid(lstscrlx, column = 0, row=1, sticky="ew")
+
+  tcltk::tkgrid(btnfrm, column = 0, row=3, sticky = "swe")
+    tcltk::tkgrid(btnok, column = 0, row = 0, stick="ew", padx=5, pady = 5)
+    tcltk::tkgrid(btncancel, column = 1, row = 0, sticky="ew", padx=5, pady = 5)
   
-  
+  # Weights to handle resize properly
+    tcltk::tkgrid.columnconfigure(list_dialog, 0, weight = 1)
+    tcltk::tkgrid.rowconfigure(list_dialog, 2, weight = 4)
+    tcltk::tkgrid.rowconfigure(list_dialog, 3, weight = 1)
+    
+    tcltk::tkgrid.rowconfigure(lstfrm, 0, weight = 3)
+    tcltk::tkgrid.rowconfigure(lstfrm, 1, weight = 1)
+    tcltk::tkgrid.columnconfigure(lstfrm, 0, weight = 3)
+    tcltk::tkgrid.columnconfigure(lstfrm, 1, weight = 1)
+    
   # Handle any preselect --------
   preselect_indexes = match(preselect, choices)
   preselect_indexes = preselect_indexes[preselect_indexes > 0L] - 1L # convert to 0-based
