@@ -193,12 +193,7 @@ select_sub = function(file, caption = NA){
   
   if(is.na(caption)) caption = paste("Select Table/Layer/Query/View")
   
-  if(!exists(file)) {
-    Fl_Capt = paste0("file '", file, "' not found. Select file to ", caption)
-    print(Fl_Capt)
-    file = select_file(file,
-                       caption = Fl_Capt)
-  }
+  if(!file.exists(file)) stop(paste0("file '", file, "' not found"))
   
   Tables =  list_subs(file)
   if(is.null(Tables)) return(NA)
@@ -212,6 +207,7 @@ select_sub = function(file, caption = NA){
   return(Selected_Table)
   
 }
+
 
 # wrapper with alternate name
 select_table = function(...) { select_sub(...) }
