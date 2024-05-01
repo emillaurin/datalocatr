@@ -14,6 +14,7 @@ as excel sheets, database tables, saved-queries or views, spatial layers, etc.
 - select_file         (a wrapper for tk_file chooser, with a few extras such as default directory and raising window to avoid it hiding behind RStudio. )
 - list_subs           (show all tables/sheets/layers/views/saved-queries in a given Excel, Access, SQLite or Spatial (vector) file)
 - select_sub          (a selection list to choose a sub (sheet/layer/view/saved-query))
+- select_input       (select both a file and a sub --table/layer/view/query-- and returns a named list with file and sub)
 - confirm_and_locate_file   (tests for existence of file. Returns file path or FALSE)
 - confirm_and_locate_sub    (tests for existence of a sub, within 'file'. Returns sub name or FALSE)
 - confirm_and_locate_inputs  (combination of confirm_and_locate_file and confirm_and_locate_sub. Will confirm & locate them in order)

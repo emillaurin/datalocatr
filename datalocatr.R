@@ -13,7 +13,7 @@
 # confirm_and_locate_file   (tests for existence of file. If locate = TRUE, will prompt user to select/find the file if not originally found. Return file path or FALSE)
 # confirm_and_locate_sub    (tests for existence of a sub, within 'file'. If locate = TRUE, will prompt user to select amongst existing tables, if not originally found. Returns sub name or FALSE)
 # confirm_and_locate_inputs  (combination of confirm_and_locate_file and confirm_and_locate_sub. Will confirm & locate them in order)
-# select_inputs  (combination of select_file and select_sub)
+# select_input  (combination of select_file and select_sub)
 
 #
 # These are designed to work well with the readfile function.
@@ -270,7 +270,7 @@ confirm_and_locate_sub = function(file,
 confirm_and_locate_table = function(...) { confirm_and_locate_sub(...) }
 
 ################################################################################
-select_inputs = function(file_caption = NA, sub_caption = NA){
+select_input = function(file_caption = NA, sub_caption = NA){
   
   Sel_File = select_file(caption = file_caption)
   
