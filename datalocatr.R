@@ -12,7 +12,7 @@
 #   select_table  (a wrapper of select_sub, for perhaps a more intuitive name)
 # confirm_and_locate_file   (tests for existence of file. If locate = TRUE, will prompt user to select/find the file if not originally found. Return file path or FALSE)
 # confirm_and_locate_sub    (tests for existence of a sub, within 'file'. If locate = TRUE, will prompt user to select amongst existing tables, if not originally found. Returns sub name or FALSE)
-# confirm_and_locate_inputs  (combination of confirm_and_locate_file and confirm_and_locate_sub. Will confirm & locate them in order)
+# confirm_and_locate_input  (combination of confirm_and_locate_file and confirm_and_locate_sub. Will confirm & locate them in order)
 # select_input  (combination of select_file and select_sub)
 
 #
@@ -20,7 +20,7 @@
 #
 # For example:
 #  
-# readfile(confirm_and_locate_inputs("test.db", "test2")) 
+# readfile(confirm_and_locate_input("test.db", "test2")) 
 # 
 # With teh above, confirm_and_locate will test to see if the file 'test.db' exists, 
 # and prompt the user to select an appropriate file if not. It will then test for
@@ -28,7 +28,7 @@
 # prompt the user to select from a list of tables and views in the database.
 # The final selection of file and sub will be passed to readfile.
 #
-# Ultimately, it will be a simple test of inputs with prompts to select if required.
+# Ultimately, it will be a simple test of the input with prompts to select if required.
 #
 #
 
@@ -284,7 +284,7 @@ select_input = function(file_caption = NA, sub_caption = NA){
 }
 
 ################################################################################
-confirm_and_locate_inputs = function(expected_file, 
+confirm_and_locate_input = function(expected_file, 
                           expected_sub = NA,
                           locate=TRUE,
                           file_caption = NA,
@@ -300,4 +300,14 @@ confirm_and_locate_inputs = function(expected_file,
   
 }
 
+# Catch any left-over code using old naming
+confirm_and_locate_inputs = function(...){
+  warning("confirm_and_locate_inputs has been renamed to confirm_and_locate_input (singular). Please update your code")
+  confirm_and_locate_input(...)
+}
+
+select_inputs = function(...){
+  warning("select_inputs has been renamed to select_input (singular). Please update your code")
+  select_inputs(...)
+}
 
