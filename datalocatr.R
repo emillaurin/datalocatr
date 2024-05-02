@@ -276,7 +276,7 @@ select_input = function(file_caption = NA, sub_caption = NA){
   
 #  if(isFALSE(loc_file) | loc_file == "") return(FALSE)
   
-  Sel_Sub = locate_table(file = Sel_File,
+  Sel_Sub = select_sub(file = Sel_File,
                            caption = sub_caption)
   
   return(list(file = Sel_File, sub = Sel_Sub))
