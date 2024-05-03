@@ -106,14 +106,20 @@ locate_file = function(default_dir = "", default_file = "",
 ################################################################################
 locate_dir = function(expected_dir = "", caption = "select directory"){
   
+  
   root = tcltk::tktoplevel("width" = 1, "height" = 1)
+  
+  Selected_Dir = tcltk::tkchooseDirectory(initialdir = expected_dir, 
+                                          mustexist = 0,
+                                          title = caption,
+                                          parent = root)
+  
   tcltk::tkraise(root)
   
-  Selected_Dir = tcltk::tk_choose.dir(default = expected_dir, caption = caption)
+  Selected_Dir = tclvalue(Selected_Dir)
   
   Sys.sleep(1)
   tcltk::tkdestroy(root) 
-  
   return(Selected_Dir)
   
 }
