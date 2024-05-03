@@ -104,14 +104,12 @@ locate_file = function(default_dir = "", default_file = "",
 
 
 ################################################################################
-locate_dir = function(default = "", caption = "select directory"){
-  
+locate_dir = function(expected_dir = "", caption = "select directory"){
   
   root = tcltk::tktoplevel("width" = 1, "height" = 1)
   tcltk::tkraise(root)
-  Sys.sleep(1)
   
-  Selected_Dir = tcltk::tk_choose.dir(default, caption)
+  Selected_Dir = tcltk::tk_choose.dir(default = expected_dir, caption = caption)
   
   Sys.sleep(1)
   tcltk::tkdestroy(root) 
@@ -124,6 +122,14 @@ locate_dir = function(default = "", caption = "select directory"){
 # wrapper for Windows terminology
 locate_folder = function(...){ locate_dir(...) }
 
+################################################################################
+confirm_and_locate_dir = function(expected_dir = "", caption = "select directory"){
+  
+  if(!is.na(expected_dir) && dir.exists(expected_dir)) return(expected_dir)
+  
+  locate_dir(expected_dir = expected_dir, caption = caption)
+  
+}
 
 ################################################################################
 list_subs = function(file){
