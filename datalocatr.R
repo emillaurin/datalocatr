@@ -6,14 +6,16 @@
 #
 # Functions:
 
-# select_file    (a wrapper for tk_file chooser, with a few extras such as default directory and raising window to avoid it hiding behind RStudio. )
+# locate_file    (select a file; a wrapper for tk_file chooser, with a few extras such as default directory and raising window to avoid it hiding behind RStudio. )
 # list_subs      (show all tables/sheets/layers/views/saved-queries in a given Excel, Access, SQLite or Spatial (vector) file)
-# select_sub     (a selection list to choose a sub (sheet/layer/view/saved-query))
-#   select_table  (a wrapper of select_sub, for perhaps a more intuitive name)
+# locate_sub     (a selection list to choose a sub (sheet/layer/view/saved-query))
+#   locate_table  (a wrapper of select_sub, for perhaps a more intuitive name)
+# locate_input  (combination of select_file and select_sub)
+# locate_dir    (select a directory; wrapper for tk_choose.dir)
 # confirm_and_locate_file   (tests for existence of file. If locate = TRUE, will prompt user to select/find the file if not originally found. Return file path or FALSE)
 # confirm_and_locate_sub    (tests for existence of a sub, within 'file'. If locate = TRUE, will prompt user to select amongst existing tables, if not originally found. Returns sub name or FALSE)
 # confirm_and_locate_input  (combination of confirm_and_locate_file and confirm_and_locate_sub. Will confirm & locate them in order)
-# select_input  (combination of select_file and select_sub)
+
 
 #
 # These are designed to work well with the readfile function.
@@ -46,7 +48,7 @@ if(script_dir == ""){
            }
   )
 } else {
-  # likely sourced from aonther script
+  # likely sourced from another script
   tryCatch(source(file.path(script_dir, "tk_list_dialog_custom.R")),
            error = function(e){ 
              # simply use the built-in 
@@ -56,7 +58,7 @@ if(script_dir == ""){
 }
 
 ################################################################################
-select_file = function(default_dir = "", default_file = "",
+locate_file = function(default_dir = "", default_file = "",
                        caption = NA,  multi = FALSE, filter_list = NA, filters = NA ) {
   
   if(is.na(caption)) caption = "Select Input File"
@@ -100,6 +102,29 @@ select_file = function(default_dir = "", default_file = "",
 
 }
 
+
+################################################################################
+locate_dir = function(default = "", caption = "select directory"){
+  
+  
+  root = tcltk::tktoplevel("width" = 1, "height" = 1)
+  tcltk::tkraise(root)
+  Sys.sleep(1)
+  
+  Selected_Dir = tcltk::tk_choose.dir(default, caption)
+  
+  Sys.sleep(1)
+  tcltk::tkdestroy(root) 
+  
+  return(Selected_Dir)
+  
+}
+
+
+# wrapper for Windows terminology
+locate_folder = locate_dir(caption = "select folder")
+              
+              
 ################################################################################
 list_subs = function(file){
   
@@ -189,7 +214,7 @@ list_subs = function(file){
 }
 
 ################################################################################
-select_sub = function(file, caption = NA){
+locate_sub = function(file, caption = NA){
   
   if(is.na(caption)) caption = paste("Select Table/Layer/Query/View")
   
@@ -210,7 +235,7 @@ select_sub = function(file, caption = NA){
 
 
 # wrapper with alternate name
-select_table = function(...) { select_sub(...) }
+locate_table = function(...) { locate_sub(...) }
 
 
 ################################################################################
@@ -224,7 +249,7 @@ confirm_and_locate_file = function(expected_file,
     
     print(caption)
     
-    Conf_File = select_file(caption = caption,
+    Conf_File = locate_file(caption = caption,
                        default_dir = dirname(expected_file),
                        default_file = basename(expected_file))
     
@@ -259,7 +284,7 @@ confirm_and_locate_sub = function(file,
     caption = paste0("Table/Sheet/Query: '", expected_sub, "' not found in '", file, "'.\nPlease select one of the existing:")
   }
   
-  Located_Sub = select_sub(file, caption = caption)
+  Located_Sub = locate_sub(file, caption = caption)
   # if user cancels table-select, it will return "". Set to FALSE for consistency
   # if(located_table == "") located_table = FALSE  # TBD. "" may still be acceptable in this case
   return(Located_Sub)
@@ -270,13 +295,13 @@ confirm_and_locate_sub = function(file,
 confirm_and_locate_table = function(...) { confirm_and_locate_sub(...) }
 
 ################################################################################
-select_input = function(file_caption = NA, sub_caption = NA){
+locate_input = function(file_caption = NA, sub_caption = NA){
   
-  Sel_File = select_file(caption = file_caption)
+  Sel_File = locate_file(caption = file_caption)
   
 #  if(isFALSE(loc_file) | loc_file == "") return(FALSE)
   
-  Sel_Sub = select_sub(file = Sel_File,
+  Sel_Sub = locate_sub(file = Sel_File,
                            caption = sub_caption)
   
   return(list(file = Sel_File, sub = Sel_Sub))
@@ -300,14 +325,39 @@ confirm_and_locate_input = function(expected_file,
   
 }
 
-# Catch any left-over code using old naming
+
+################################################################################
+# Catch any left-over code using old naming ------------
+
+
 confirm_and_locate_inputs = function(...){
   warning("confirm_and_locate_inputs has been renamed to confirm_and_locate_input (singular). Please update your code")
   confirm_and_locate_input(...)
 }
 
 select_inputs = function(...){
-  warning("select_inputs has been renamed to select_input (singular). Please update your code")
-  select_inputs(...)
+  warning("select_inputs has been renamed to locate_input. Please update your code")
+  locate_inputs(...)
+}
+
+select_sub = function(...){
+  warning("select_sub has been renamed to locate_sub. Please update your code")
+  locate_sub(...)
+}
+
+select_table = function(...){
+  warning("select_table has been renamed to locate_table. Please update your code")
+  locate_table(...)
+}
+
+select_input = function(...){
+  # singular form
+  warning("select_input has been renamed to locate_input. Please update your code")
+  locate_input(...)
+}
+
+select_file = function(...){
+  warning("select_file has been renamed to locate_file. Please update your code")
+  locate_file(...)
 }
 
