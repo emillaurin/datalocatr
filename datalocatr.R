@@ -123,8 +123,8 @@ locate_dir = function(default = "", caption = "select directory"){
 
 # wrapper for Windows terminology
 locate_folder = function(...){ locate_dir(...) }
-              
-              
+
+
 ################################################################################
 list_subs = function(file){
   
