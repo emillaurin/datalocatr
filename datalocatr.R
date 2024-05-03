@@ -122,7 +122,7 @@ locate_dir = function(default = "", caption = "select directory"){
 
 
 # wrapper for Windows terminology
-locate_folder = locate_dir(caption = "select folder")
+locate_folder = function(...){ locate_dir(...) }
               
               
 ################################################################################
