@@ -57,39 +57,55 @@ if(script_dir == ""){
 }
 
 ################################################################################
-locate_file = function(expected_dir = "", expected_file = "",
+locate_file = function(expected_file = "",
+                       expected_dir = "", 
                        caption = NA, file_caption = caption, 
                        multi = FALSE, 
                        filters = NA,  # named list of extensions e.g. c(Excel = ".xls .xlsx", csv = ".csv", text = ".txt .md")
                        default_extension = NA,
                        new = FALSE ) {
   
-  if(is.na(file_caption)) file_caption = paste0("Select ", ifelse(new, "(new) ", ""), "file ", ifelse(expected_file != "", paste0("[", expected_file, "]")))
-  if(is.na(expected_dir) | expected_dir == "" ) expected_dir = getwd()
-  if(is.na(expected_file) | expected_file == "") expected_file = "Select File"
+  if(length(expected_dir) > 1) stop("expected_dir cannot be a list: ", expected_dir)
+  if(length(expected_file) > 1) stop("expected_file cannot be a list: ", expected_file)
   
-  
+
   if(all(is.na(filters))){
     
-    filt_typ_ext = "all files { * }"
+    filt_typ_ext = "" # no filter
     
   } else {
+    
     fl = filters
-    # add extension of expected file, if not in the inital list
-    if(!is.na(expected_file)) {
-      exp_fl_ext = tools::file_ext(expected_file)
-      if(!exp_fl_ext %in% fl) fl = c(exp_fl_ext, fl)
+    # add extension of expected file to the list, already there
+    if(!tools::file_ext(expected_file) == "") {
+      fl = c(tools::file_ext(expected_file), fl)
     }
-  
-    # use provided names, otherwise set name after filter item, stripping any leading dot
-    names(fl)[is.na(names(fl)) | names(fl) == ""] = gsub("^\\.", "", fl[is.na(names(fl)) | names(fl) == ""])
     
-    # make a list in format "typeName {extension ?extensions ...?} to send to function
-    filt_typ_ext = paste(names(fl), "{", fl, "}")
+    # make sure extensions have leading dot
+    fl[substr(fl, 0, 1) != "."] = paste0(".", fl[substr(fl, 0, 1) != "."])
     
-    print(names(fl))
-    print(filt_typ_ext) # debug
+    # make sure the names of the filters are complete;replace missing names with filter item, stripping the leading dot
+    if(is.null(names(fl))) {
+      names(fl) = gsub("^\\.", "", fl)
+    } else {
+      names(fl)[is.na(names(fl)) | names(fl) == ""] = gsub("^\\.", "", fl[is.na(names(fl)) | names(fl) == ""])
+    }
+
+    # make a list in format "list {typeName {extension ?extensions ...?}} {typeName 2 {... }}  to send to tcl/tk function
+    # extra {} are req. to properly set up tcl/tk list 
+    filt_typ_ext = paste0("{", names(fl), "} ", "{", fl, "}") 
+    
+    # add an 'all types'; tkgetSaveFile and tkgetOpenFile won't accept single filter type, it seems there is a 2-minimum
+    filt_typ_ext = c(filt_typ_ext, "{all files} { * }")  
+    
+    # Helpfully, append extension from filters to expected file if none provided
+    if(new & tools::file_ext(expected_file) == "")expected_file = paste0(expected_file, fl[[1]])  #first in list
   }
+  
+  #print(filt_typ_ext) # debug
+  if(is.na(expected_dir) | expected_dir == "" ) expected_dir = getwd()
+  if(is.na(expected_file) | expected_file == "")
+  if(is.na(file_caption)) file_caption = paste0("Select ", ifelse(new, "(new) ", ""), "file ", ifelse(expected_file != "", paste0("[", expected_file, "]"), ""))
   
   
   root = tcltk::tktoplevel("width" = 1, "height" = 1)
@@ -105,7 +121,6 @@ locate_file = function(expected_dir = "", expected_file = "",
       initialfile = expected_file,
       title = file_caption,
       filetypes = filt_typ_ext
-      #defaultextension = tools::file_ext(expected_file)
     )
     
   } else {
@@ -116,7 +131,6 @@ locate_file = function(expected_dir = "", expected_file = "",
       initialfile = expected_file,
       title = file_caption,
       filetypes = filt_typ_ext
-      #defaultextension = tools::file_ext(expected_file)
     )
     
   }
@@ -124,8 +138,6 @@ locate_file = function(expected_dir = "", expected_file = "",
     
   Selected_File = tclvalue(Selected_File_Tcl)
   
-  
-  Sys.sleep(1)
   tcltk::tkdestroy(root) 
   
   return(Selected_File)
