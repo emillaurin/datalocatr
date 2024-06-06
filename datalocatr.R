@@ -59,32 +59,69 @@ if(script_dir == ""){
 ################################################################################
 locate_file = function(expected_dir = "", expected_file = "",
                        caption = NA, file_caption = caption, 
-                       multi = FALSE, filter_list = NA, filters = NA ) {
+                       multi = FALSE, 
+                       filters = NA,  # named list of extensions e.g. c(Excel = ".xls .xlsx", csv = ".csv", text = ".txt .md")
+                       default_extension = NA,
+                       new = FALSE ) {
   
-  if(is.na(file_caption)) file_caption = "Select Input File"
+  if(is.na(file_caption)) file_caption = paste0("Select ", ifelse(new, "(new) ", ""), "file ", ifelse(expected_file != "", paste0("[", expected_file, "]")))
   if(is.na(expected_dir) | expected_dir == "" ) expected_dir = getwd()
   if(is.na(expected_file) | expected_file == "") expected_file = "Select File"
   
-  if(!all(is.na(filter_list))) {
-    names(filter_list)[is.na(names(filter_list))] = filter_list  # name after item
-    filters_matrix = matrix(filter_list, length(filter_list), 2, byrow = TRUE)  
+  
+  if(all(is.na(filters))){
+    
+    filt_typ_ext = "all files { * }"
+    
   } else {
-    filters_matrix = matrix(c("all files", "*"), 1, 2, byrow = TRUE) 
+    fl = filters
+    # add extension of expected file, if not in the inital list
+    if(!is.na(expected_file)) {
+      exp_fl_ext = tools::file_ext(expected_file)
+      if(!exp_fl_ext %in% fl) fl = c(exp_fl_ext, fl)
+    }
+  
+    # use provided names, otherwise set name after filter item, stripping any leading dot
+    names(fl)[is.na(names(fl)) | names(fl) == ""] = gsub("^\\.", "", fl[is.na(names(fl)) | names(fl) == ""])
+    
+    # make a list in format "typeName {extension ?extensions ...?} to send to function
+    filt_typ_ext = paste(names(fl), "{", fl, "}")
+    
+    print(names(fl))
+    print(filt_typ_ext) # debug
   }
   
-
+  
   root = tcltk::tktoplevel("width" = 1, "height" = 1)
   tcltk::tkraise(root)
   
   # a low level approach
-  Selected_File_Tcl = tcltk::tkgetOpenFile(   
-    parent = root,   
-    initialdir = expected_dir, 
-    initialfile = expected_file,
-    title = file_caption,
-    defaultextension = filters_matrix[1,2]
-  )
+ 
+  if(isTRUE(new)){
+    ## if new file, 
+    Selected_File_Tcl = tcltk::tkgetSaveFile(   
+      parent = root,   
+      initialdir = expected_dir, 
+      initialfile = expected_file,
+      title = file_caption,
+      filetypes = filt_typ_ext
+      #defaultextension = tools::file_ext(expected_file)
+    )
+    
+  } else {
+    ## if existing file (new = false)
+    Selected_File_Tcl = tcltk::tkgetOpenFile(   
+      parent = root,   
+      initialdir = expected_dir, 
+      initialfile = expected_file,
+      title = file_caption,
+      filetypes = filt_typ_ext
+      #defaultextension = tools::file_ext(expected_file)
+    )
+    
+  }
   
+    
   Selected_File = tclvalue(Selected_File_Tcl)
   
   
@@ -96,6 +133,7 @@ locate_file = function(expected_dir = "", expected_file = "",
 }
 
 
+
 ################################################################################
 locate_dir = function(expected_dir = "", caption = "select directory", dir_caption = caption){
   
@@ -103,7 +141,7 @@ locate_dir = function(expected_dir = "", caption = "select directory", dir_capti
   root = tcltk::tktoplevel("width" = 1, "height" = 1)
   
   Selected_Dir = tcltk::tkchooseDirectory(initialdir = expected_dir, 
-                                          mustexist = 0,
+                                          mustexist = FALSE,
                                           title = dir_caption,
                                           parent = root)
   
