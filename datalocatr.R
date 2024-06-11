@@ -304,7 +304,7 @@ confirm_and_locate_file = function(expected_file,
     if(is.na(file_caption)) file_caption = paste(expected_file, "not found. Please locate it!")
     
     Conf_File = locate_file(caption = file_caption,
-                       Expected_dir = dirname(expected_file),
+                       expected_dir = dirname(expected_file),
                        expected_file = basename(expected_file))
     
     # if the user cancels locating, it will return "", set to FALSE for consistent output
