@@ -6,10 +6,13 @@ library(tcltk)
 tk_list_dialog = function(choices, 
                           preselect = NULL, 
                           multiple = FALSE, 
-                          title = NULL,
+                          title = "",
                           theme = NULL){
 
   # much of this is taken from the original tk_select.list
+  
+  if(is.null(title) | is.na(title)) title = ""
+  stopifnot("mutliple must be TRUE or FALSE"=is.logical(multiple))
   
   # for fun, allow selecting tk theme; revert to previous after
   old_theme = as.character(tcl('ttk::style', 'theme', 'use'))
@@ -18,7 +21,7 @@ tk_list_dialog = function(choices,
     selected_theme = match(theme, themes)
     if(!is.na(selected_theme))  tcl("ttk::style", "theme", "use", themes[[selected_theme]])
   }
-  on.exit({tcl("ttk::style", "theme", "use", old_theme)})
+  on.exit({tcl("ttk::style", "theme", "use", old_theme);  tcltk::tkdestroy(list_dialog)})
 
 
   select_mode = if(multiple) "multiple" else "single"
