@@ -181,11 +181,12 @@ confirm_and_locate_dir = function(expected_dir = "", caption = "select directory
 }
 
 ################################################################################
-list_subs = function(file){
+list_subs = function(file, warn = TRUE){
   
   file_extension = tolower(tools::file_ext(file))
   
-  if(file_extension == "csv"){ return(NULL)}  # no sub
+  stopifnot(is.character(file) && length(file) == 1)
+  if(file_extension == "csv"){ return(NULL)}  # no sub; no warning necessary for csv
   if(file_extension %in% c("xls", "xlsx", "xlsm")){
     
     if(!"readxl" %in% installed.packages()) {
@@ -263,13 +264,15 @@ list_subs = function(file){
   
   
   # Not working with a file-type configured
-  message(paste("No subs (Table/Sheet/Layer/View/Query) found in", file))
+  if(warn) message(paste("No subs (Table/Sheet/Layer/View/Query) found in", file))
   return(NULL)
 
 }
 
 ################################################################################
 locate_sub = function(file, caption = NA, sub_caption = caption){
+  
+  stopifnot(is.character(file) && length(file) == 1)
   
   if(is.na(sub_caption)) sub_caption = paste("Select Table/Layer/Query/View")
   
@@ -350,11 +353,9 @@ confirm_and_locate_sub = function(file,
 confirm_and_locate_table = function(...) { confirm_and_locate_sub(...) }
 
 ################################################################################
-locate_input = function(file_caption = NA, sub_caption = NA){
+locate_input = function(caption = NA, file_caption = caption, sub_caption = caption){
   
   Sel_File = locate_file(file_caption = file_caption)
-  
-#  if(isFALSE(loc_file) | loc_file == "") return(FALSE)
   
   Sel_Sub = locate_sub(file = Sel_File,
                            sub_caption = sub_caption)
@@ -364,11 +365,12 @@ locate_input = function(file_caption = NA, sub_caption = NA){
 }
 
 ################################################################################
-confirm_and_locate_input = function(expected_file, 
+confirm_and_locate_input = function(expected_file = "", 
                           expected_sub = NA,
                           locate=TRUE,
-                          file_caption = NA,
-                          sub_caption = NA){
+                          caption = NA,
+                          file_caption = caption,
+                          sub_caption = caption){
   
   Conf_File = confirm_and_locate_file(expected_file, file_caption = file_caption)
   
