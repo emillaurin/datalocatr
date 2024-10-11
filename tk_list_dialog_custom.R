@@ -36,6 +36,7 @@ tk_list_dialog = function(choices,
   
   oldmode = tcltk::tclServiceMode(FALSE) # pause Tcl event servicing while we set-up
   tcltk::tkwm.withdraw(list_dialog) 
+  tcltk::tkwm.minsize(list_dialog, 180, 200)
   tcltk::tkgrab.set(list_dialog)
   tcltk::tkfocus(list_dialog)
   tcltk::tkraise(list_dialog)
@@ -60,7 +61,7 @@ tk_list_dialog = function(choices,
   lbl_select = tcltk::ttklabel(parent=list_dialog, text = "Select from the list")
   lstfrm = tcltk::ttkframe(parent=list_dialog)  #, height = 250, width = 100
   lstbox = tcltk::tklistbox(parent=lstfrm,   
-                     height = 10,
+                     height = if(length(choices) <= 15) length(choices) + 1 else 15,
                      listvariable = tcl_choices,
                      selectmode = select_mode,
                      yscrollcommand = function(...)tkset(lstscrly,...),
@@ -87,14 +88,17 @@ tk_list_dialog = function(choices,
     tcltk::tkgrid(btncancel, column = 1, row = 0, sticky="ew", padx=5, pady = 5)
   
   # Weights to handle resize properly
-    tcltk::tkgrid.columnconfigure(list_dialog, 0, weight = 1)
-    tcltk::tkgrid.rowconfigure(list_dialog, 2, weight = 4)
-    tcltk::tkgrid.rowconfigure(list_dialog, 3, weight = 1)
+    tcltk::tkgrid.columnconfigure(list_dialog, 0, weight = 0, minsize = 100)
     
-    tcltk::tkgrid.rowconfigure(lstfrm, 0, weight = 3)
-    tcltk::tkgrid.rowconfigure(lstfrm, 1, weight = 1)
-    tcltk::tkgrid.columnconfigure(lstfrm, 0, weight = 3)
-    tcltk::tkgrid.columnconfigure(lstfrm, 1, weight = 1)
+    tcltk::tkgrid.rowconfigure(list_dialog, 0, weight = 0) 
+    tcltk::tkgrid.rowconfigure(list_dialog, 1, weight = 0) 
+    tcltk::tkgrid.rowconfigure(list_dialog, 2, weight = 4, minsize = 80)
+    tcltk::tkgrid.rowconfigure(list_dialog, 3, weight = 0) 
+  
+    tcltk::tkgrid.rowconfigure(lstfrm, 0, weight = 1, minsize = 80)
+    tcltk::tkgrid.rowconfigure(lstfrm, 1, weight = 0) 
+    tcltk::tkgrid.columnconfigure(lstfrm, 0, weight = 1)
+    tcltk::tkgrid.columnconfigure(lstfrm, 1, weight = 0)
     
   # Handle any preselect --------
   preselect_indexes = match(preselect, choices)
