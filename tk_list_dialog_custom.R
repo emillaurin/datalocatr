@@ -26,7 +26,6 @@ tk_list_dialog = function(choices,
 
   select_mode = if(multiple) "multiple" else "single"
   
-  #tcl_choices = tclVar(choices)
   tcl_choices = tcltk::tclVar()
   tcltk::tclObj(tcl_choices) = choices
   
@@ -138,9 +137,5 @@ tk_list_dialog = function(choices,
 }
 
 
-# for testing
-#some_choices = c("A","B", "C", "A longer choice", "x", "y", "z", "lot", "more", "options", "the", "goal", "is", "a", "long","list")
-
-#tk_list_dialog(some_choices, preselect = c("B", "x"), title = "Testking new tk dialog", multiple = TRUE, theme = "xpnative")
 
 

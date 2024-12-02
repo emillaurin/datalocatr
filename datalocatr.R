@@ -34,27 +34,37 @@
 #
 
 ################################################################################
-# Use which tk_list_dialog, which is a customized version of tk_select.list(), 
+# Use tk_list_dialog, which is a customized version of tk_select.list(), 
 # but fall back to tk_select.list if necessary
 script_dir = utils::getSrcDirectory(function(dummy) {dummy})
 
 if(script_dir == ""){
   # Must be running it interactive
+  
   tryCatch(source("tk_list_dialog_custom.R"),
            error = function(e){ 
              # simply use the built-in 
              tk_list_dialog = function(...) {tcltk::tk_select.list(...)}
            }
   )
+  
+  try(source("selector_dialogs.R"))
+  
 } else {
   # likely sourced from another script
+  
   tryCatch(source(file.path(script_dir, "tk_list_dialog_custom.R")),
            error = function(e){ 
              # simply use the built-in 
              tk_list_dialog = function(...) {tcltk::tk_select.list(...)}
            }
   )
+  
+  try(source(file.path(script_dir, "selector_dialogs.R")))
+  
 }
+
+
 
 ################################################################################
 locate_file = function(expected_file = "",
@@ -108,38 +118,12 @@ locate_file = function(expected_file = "",
   if(is.na(file_caption)) file_caption = paste0("Select ", ifelse(new, "(new) ", ""), "file ", ifelse(expected_file != "", paste0("[", expected_file, "]"), ""))
   
   
-  root = tcltk::tktoplevel("width" = 1, "height" = 1)
-  tcltk::tkraise(root)
-  
-  # a low level approach
- 
-  if(isTRUE(new)){
-    ## if new file, 
-    Selected_File_Tcl = tcltk::tkgetSaveFile(   
-      parent = root,   
-      initialdir = expected_dir, 
-      initialfile = expected_file,
-      title = file_caption,
-      filetypes = filt_typ_ext
-    )
-    
-  } else {
-    ## if existing file (new = false)
-    Selected_File_Tcl = tcltk::tkgetOpenFile(   
-      parent = root,   
-      initialdir = expected_dir, 
-      initialfile = expected_file,
-      title = file_caption,
-      filetypes = filt_typ_ext
-    )
-    
-  }
-  
-    
-  Selected_File = tclvalue(Selected_File_Tcl)
-  
-  tcltk::tkdestroy(root) 
-  
+  Selected_File = file_chooser(expected_dir = expected_dir, 
+                               expected_file = expected_file,
+                               file_caption = file_caption,
+                               filt_typ_ext = filt_typ_ext,
+                               new = new)
+
   return(Selected_File)
 
 }
@@ -149,22 +133,15 @@ locate_file = function(expected_file = "",
 ################################################################################
 locate_dir = function(expected_dir = "", caption = "select directory", dir_caption = caption){
   
-  
-  root = tcltk::tktoplevel("width" = 1, "height" = 1)
-  
-  Selected_Dir = tcltk::tkchooseDirectory(initialdir = expected_dir, 
-                                          mustexist = FALSE,
-                                          title = dir_caption,
-                                          parent = root)
-  
-  tcltk::tkraise(root)
-  
-  Selected_Dir = tclvalue(Selected_Dir)
-  
-  Sys.sleep(1)
-  tcltk::tkdestroy(root) 
-  return(Selected_Dir)
-  
+  timeout = 10
+  while(!dir.exists(expected_dir) & timeout > 0) {
+    expected_dir = dirname(expected_dir)
+    timeout = timeout - 1
+  }
+
+  dir_chooser(expected_dir = expected_dir, 
+              dir_caption = dir_caption)
+
 }
 
 
@@ -380,41 +357,5 @@ confirm_and_locate_input = function(expected_file = "",
   
   return(list(file = Conf_File, sub = Conf_Sub))
   
-}
-
-
-################################################################################
-# Catch any left-over code using old naming ------------
-
-
-confirm_and_locate_inputs = function(...){
-  warning("confirm_and_locate_inputs has been renamed to confirm_and_locate_input (singular). Please update your code")
-  confirm_and_locate_input(...)
-}
-
-select_inputs = function(...){
-  warning("select_inputs has been renamed to locate_input. Please update your code")
-  locate_inputs(...)
-}
-
-select_sub = function(...){
-  warning("select_sub has been renamed to locate_sub. Please update your code")
-  locate_sub(...)
-}
-
-select_table = function(...){
-  warning("select_table has been renamed to locate_table. Please update your code")
-  locate_table(...)
-}
-
-select_input = function(...){
-  # singular form
-  warning("select_input has been renamed to locate_input. Please update your code")
-  locate_input(...)
-}
-
-select_file = function(...){
-  warning("select_file has been renamed to locate_file. Please update your code")
-  locate_file(...)
 }
 
