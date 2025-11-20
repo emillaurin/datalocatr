@@ -7,6 +7,7 @@ tk_list_dialog = function(choices,
                           preselect = NULL, 
                           multiple = FALSE, 
                           title = "",
+                          label_header = "Select from the list",
                           theme = NULL){
 
   # much of this is taken from the original tk_select.list
@@ -76,7 +77,7 @@ tk_list_dialog = function(choices,
   
   # Define tk widgets -------
   lbl_title = tcltk::ttklabel(parent=list_dialog, text = title)
-  lbl_select = tcltk::ttklabel(parent=list_dialog, text = "Select from the list")
+  lbl_select = tcltk::ttklabel(parent=list_dialog, text = label_header)
   lstfrm = tcltk::ttkframe(parent=list_dialog) 
   lstbox = tcltk::tklistbox(parent=lstfrm,   
                      height = if(length(choices) <= 15) length(choices) + 1 else 15,
