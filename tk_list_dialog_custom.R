@@ -7,9 +7,25 @@ tk_list_dialog = function(choices,
                           preselect = NULL, 
                           multiple = FALSE, 
                           title = "",
+                          label_header = "Select from the list",
                           theme = NULL){
 
   # much of this is taken from the original tk_select.list
+  
+  limit_between = function(x, min, max){
+    
+    min(max, max(x, min))
+    
+  }
+  
+  # assume character height of 8px
+  win_width = limit_between(max(nchar(choices))*8,  200, 500)
+  win_height = limit_between(length(choices)*10, 200, 500) 
+  
+  
+  
+  
+  min(500, max(nchar(choices)*8, 100))
   
   if(is.null(title) | is.na(title)) title = ""
   stopifnot("mutliple must be TRUE or FALSE"=is.logical(multiple))
@@ -26,17 +42,20 @@ tk_list_dialog = function(choices,
 
   select_mode = if(multiple) "multiple" else "single"
   
-  #tcl_choices = tclVar(choices)
   tcl_choices = tcltk::tclVar()
   tcltk::tclObj(tcl_choices) = choices
   
   
-  list_dialog = tcltk::tktoplevel()
+  list_dialog = tcltk::tktoplevel(
+    height = win_height,
+    width = win_width
+  )
   tcltk::tktitle(list_dialog) = title
   
   oldmode = tcltk::tclServiceMode(FALSE) # pause Tcl event servicing while we set-up
   tcltk::tkwm.withdraw(list_dialog) 
-  tcltk::tkwm.minsize(list_dialog, 180, 200)
+  tcltk::tkwm.minsize(list_dialog, win_width, win_height)
+  
   tcltk::tkgrab.set(list_dialog)
   tcltk::tkfocus(list_dialog)
   tcltk::tkraise(list_dialog)
@@ -58,8 +77,8 @@ tk_list_dialog = function(choices,
   
   # Define tk widgets -------
   lbl_title = tcltk::ttklabel(parent=list_dialog, text = title)
-  lbl_select = tcltk::ttklabel(parent=list_dialog, text = "Select from the list")
-  lstfrm = tcltk::ttkframe(parent=list_dialog)  #, height = 250, width = 100
+  lbl_select = tcltk::ttklabel(parent=list_dialog, text = label_header)
+  lstfrm = tcltk::ttkframe(parent=list_dialog) 
   lstbox = tcltk::tklistbox(parent=lstfrm,   
                      height = if(length(choices) <= 15) length(choices) + 1 else 15,
                      listvariable = tcl_choices,
@@ -88,7 +107,7 @@ tk_list_dialog = function(choices,
     tcltk::tkgrid(btncancel, column = 1, row = 0, sticky="ew", padx=5, pady = 5)
   
   # Weights to handle resize properly
-    tcltk::tkgrid.columnconfigure(list_dialog, 0, weight = 0, minsize = 100)
+    tcltk::tkgrid.columnconfigure(list_dialog, 0, weight = 1, minsize = 100)
     
     tcltk::tkgrid.rowconfigure(list_dialog, 0, weight = 0) 
     tcltk::tkgrid.rowconfigure(list_dialog, 1, weight = 0) 
@@ -138,9 +157,5 @@ tk_list_dialog = function(choices,
 }
 
 
-# for testing
-#some_choices = c("A","B", "C", "A longer choice", "x", "y", "z", "lot", "more", "options", "the", "goal", "is", "a", "long","list")
-
-#tk_list_dialog(some_choices, preselect = c("B", "x"), title = "Testking new tk dialog", multiple = TRUE, theme = "xpnative")
 
 

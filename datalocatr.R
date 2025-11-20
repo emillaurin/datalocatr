@@ -32,34 +32,47 @@
 # Ultimately, it will be a simple test of the input with prompts to select if required.
 #
 #
-
 ################################################################################
-# Use which tk_list_dialog, which is a customized version of tk_select.list(), 
-# but fall back to tk_select.list if necessary
+# Locate Sub-Modules (determine relative directory) ----------------------------
+
 script_dir = utils::getSrcDirectory(function(dummy) {dummy})
 
-if(script_dir == ""){
-  # Must be running it interactive
-  tryCatch(source("tk_list_dialog_custom.R"),
-           error = function(e){ 
-             # simply use the built-in 
-             tk_list_dialog = function(...) {tcltk::tk_select.list(...)}
-           }
-  )
-} else {
-  # likely sourced from another script
+
+################################################################################
+# Source relevant modules. Path differs if script is run interactively or 
+# if it was sourced by another script. 
+  
+  script_dir = utils::getSrcDirectory(function(dummy) {dummy})
+  
+  if(script_dir == ""){
+    # The script is running it interactive. Paths are relative. Use . to construct proper paths
+    script_dir = "."
+  } 
+    
+  
+  ## Use tk_list_dialog, which is a customized version of tk_select.list(), 
+  ## but fall back to tk_select.list if necessary
   tryCatch(source(file.path(script_dir, "tk_list_dialog_custom.R")),
            error = function(e){ 
              # simply use the built-in 
              tk_list_dialog = function(...) {tcltk::tk_select.list(...)}
            }
   )
-}
+  
+  
+  ## file and directory selectors better for use with RStudio
+  try(source(file.path(script_dir, "selector_dialogs.R")))
+  
+  ## s3 oop class and methods for a 'data_path', describing located data
+  try(source(file.path(script_dir, "S3_data_path.R")))
+
+
 
 ################################################################################
 locate_file = function(expected_file = "",
                        expected_dir = "", 
-                       caption = NA, file_caption = caption, 
+                       caption = NA, 
+                       file_caption = caption, 
                        multi = FALSE, 
                        filters = NA,  # named list of extensions e.g. c(Excel = ".xls .xlsx", csv = ".csv", text = ".txt .md")
                        default_extension = NA,
@@ -68,7 +81,7 @@ locate_file = function(expected_file = "",
   if(length(expected_dir) > 1) stop("expected_dir cannot be a list: ", expected_dir)
   if(length(expected_file) > 1) stop("expected_file cannot be a list: ", expected_file)
   
-
+  ## File Selector Filters ----
   if(all(is.na(filters))){
     
     filt_typ_ext = "" # no filter
@@ -102,44 +115,18 @@ locate_file = function(expected_file = "",
     if(new & tools::file_ext(expected_file) == "")expected_file = paste0(expected_file, fl[[1]])  #first in list
   }
   
-  #print(filt_typ_ext) # debug
+  ## Defaults ----
   if(is.na(expected_dir) | expected_dir == "" ) expected_dir = getwd()
   if(is.na(expected_file) | expected_file == "")
   if(is.na(file_caption)) file_caption = paste0("Select ", ifelse(new, "(new) ", ""), "file ", ifelse(expected_file != "", paste0("[", expected_file, "]"), ""))
   
   
-  root = tcltk::tktoplevel("width" = 1, "height" = 1)
-  tcltk::tkraise(root)
-  
-  # a low level approach
- 
-  if(isTRUE(new)){
-    ## if new file, 
-    Selected_File_Tcl = tcltk::tkgetSaveFile(   
-      parent = root,   
-      initialdir = expected_dir, 
-      initialfile = expected_file,
-      title = file_caption,
-      filetypes = filt_typ_ext
-    )
-    
-  } else {
-    ## if existing file (new = false)
-    Selected_File_Tcl = tcltk::tkgetOpenFile(   
-      parent = root,   
-      initialdir = expected_dir, 
-      initialfile = expected_file,
-      title = file_caption,
-      filetypes = filt_typ_ext
-    )
-    
-  }
-  
-    
-  Selected_File = tclvalue(Selected_File_Tcl)
-  
-  tcltk::tkdestroy(root) 
-  
+  Selected_File = file_chooser(expected_dir = expected_dir, 
+                               expected_file = expected_file,
+                               file_caption = file_caption,
+                               filt_typ_ext = filt_typ_ext,
+                               new = new)
+
   return(Selected_File)
 
 }
@@ -149,22 +136,15 @@ locate_file = function(expected_file = "",
 ################################################################################
 locate_dir = function(expected_dir = "", caption = "select directory", dir_caption = caption){
   
-  
-  root = tcltk::tktoplevel("width" = 1, "height" = 1)
-  
-  Selected_Dir = tcltk::tkchooseDirectory(initialdir = expected_dir, 
-                                          mustexist = FALSE,
-                                          title = dir_caption,
-                                          parent = root)
-  
-  tcltk::tkraise(root)
-  
-  Selected_Dir = tclvalue(Selected_Dir)
-  
-  Sys.sleep(1)
-  tcltk::tkdestroy(root) 
-  return(Selected_Dir)
-  
+  timeout = 10
+  while(!dir.exists(expected_dir) & timeout > 0) {
+    expected_dir = dirname(expected_dir)
+    timeout = timeout - 1
+  }
+
+  dir_chooser(expected_dir = expected_dir, 
+              dir_caption = dir_caption)
+
 }
 
 
@@ -272,6 +252,8 @@ list_subs = function(file, warn = TRUE){
 ################################################################################
 locate_sub = function(file, caption = NA, sub_caption = caption){
   
+  print(file)
+  print(class(file))
   stopifnot(is.character(file) && length(file) == 1)
   
   if(is.na(sub_caption)) sub_caption = paste("Select Table/Layer/Query/View")
@@ -360,7 +342,16 @@ locate_input = function(caption = NA, file_caption = caption, sub_caption = capt
   Sel_Sub = locate_sub(file = Sel_File,
                            sub_caption = sub_caption)
   
-  return(list(file = Sel_File, sub = Sel_Sub))
+  
+  if(exists("data_path")){
+    
+    return(data_path(file = Sel_File, sub = Sel_Sub))
+    
+  } else {
+    
+    return(list(file = Sel_File, sub = Sel_Sub))
+    
+  }
   
 }
 
@@ -378,43 +369,16 @@ confirm_and_locate_input = function(expected_file = "",
   
   Conf_Sub = confirm_and_locate_sub(Conf_File, expected_sub, sub_caption = sub_caption)
   
-  return(list(file = Conf_File, sub = Conf_Sub))
+  if(exists("data_path")){
+    
+    return(data_path(file = Conf_File, sub = Conf_Sub))
+    
+  } else {
+    
+    return(list(file = Conf_File, sub = Conf_Sub))
+    
+  }
   
-}
-
-
-################################################################################
-# Catch any left-over code using old naming ------------
-
-
-confirm_and_locate_inputs = function(...){
-  warning("confirm_and_locate_inputs has been renamed to confirm_and_locate_input (singular). Please update your code")
-  confirm_and_locate_input(...)
-}
-
-select_inputs = function(...){
-  warning("select_inputs has been renamed to locate_input. Please update your code")
-  locate_inputs(...)
-}
-
-select_sub = function(...){
-  warning("select_sub has been renamed to locate_sub. Please update your code")
-  locate_sub(...)
-}
-
-select_table = function(...){
-  warning("select_table has been renamed to locate_table. Please update your code")
-  locate_table(...)
-}
-
-select_input = function(...){
-  # singular form
-  warning("select_input has been renamed to locate_input. Please update your code")
-  locate_input(...)
-}
-
-select_file = function(...){
-  warning("select_file has been renamed to locate_file. Please update your code")
-  locate_file(...)
+  
 }
 
