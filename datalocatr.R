@@ -111,8 +111,6 @@ locate_file = function(expected_file = "",
     # add an 'all types'; tkgetSaveFile and tkgetOpenFile won't accept single filter type, it seems there is a 2-minimum
     filt_typ_ext = c(filt_typ_ext, "{all files} { * }")  
     
-    # Helpfully, append extension from filters to expected file if none provided
-    if(new & tools::file_ext(expected_file) == "")expected_file = paste0(expected_file, fl[[1]])  #first in list
   }
   
   ## Defaults ----
