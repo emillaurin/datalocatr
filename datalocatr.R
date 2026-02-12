@@ -56,16 +56,16 @@
     
 
   ## list_subs (required for helpers for opening files to reveal sub-elements -- tables, layers, queries, sheets )
-  source(file.path(script_dir, "list_subs.R"))
+  source(file.path(script_dir, "R", "list_subs.R"))
   
   ## file and directory selectors better for use with RStudio
-  source(file.path(script_dir, "selector_dialogs.R"))
+  source(file.path(script_dir, "R", "selector_dialogs.R"))
   
   ## s3 oop class and methods for a 'data_path', describing located data
-  source(file.path(script_dir, "S3_data_path.R"))
+  source(file.path(script_dir, "R", "S3_data_path.R"))
 
   ## list selector dialog
-  source(file.path(script_dir, "tk_list_dialog.R"))
+  source(file.path(script_dir, "R", "tk_list_dialog.R"))
   
   
 ## Internal Helpers
