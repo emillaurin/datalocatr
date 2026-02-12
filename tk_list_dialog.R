@@ -1,5 +1,9 @@
-# A custom list dialog -- a touch nicer looking that then defaults. 
+# A custom list dialog -- a touch nicer looking that than the tk_select.list
+# Like tk_select.list, if no selection is made, or if a blank (or NA) element is selected, the result is ""
 #
+# Emil Laurin
+#
+##########################################################
 
 library(tcltk)
 
@@ -8,25 +12,31 @@ tk_list_dialog = function(choices,
                           multiple = FALSE, 
                           title = "",
                           label_header = "Select from the list",
+                          na.omit = FALSE,
+                          show_na_as = "NA",  # only relevant if na.omit = FALSE
                           theme = NULL){
 
   # much of this is taken from the original tk_select.list
   
-  limit_between = function(x, min, max){
-    
+  limit_to_range = function(x, min, max){
+    # returns x, if between min and max, otherwise if x < min: min; if x > max: max
     min(max, max(x, min))
-    
   }
   
+  # Handle NA / missing choices
+  if(na.omit) choices = na.omit(choices)
+  #if(length(choices) < 1) stop("No choices provided")
+  
+  # Convert to character, for display
+  choices_chr = as.character(choices)
+  
+  if(is.na(show_na_as)) stop("show_na_as cannot be NA. Use charcter 'NA' instead")
+  choices_chr[is.na(choices_chr)] = show_na_as;    # R's NA cause problems with Tcl, better to use a string
+  
   # assume character height of 8px
-  win_width = limit_between(max(nchar(choices))*8,  200, 500)
-  win_height = limit_between(length(choices)*10, 200, 500) 
-  
-  
-  
-  
-  min(500, max(nchar(choices)*8, 100))
-  
+  win_width = limit_to_range(max(c(0, nchar(choices_chr)))*8,  200, 500)
+  win_height = limit_to_range(length(choices_chr)*10, 200, 500) 
+
   if(is.null(title) | is.na(title)) title = ""
   stopifnot("mutliple must be TRUE or FALSE"=is.logical(multiple))
   
@@ -43,7 +53,7 @@ tk_list_dialog = function(choices,
   select_mode = if(multiple) "multiple" else "single"
   
   tcl_choices = tcltk::tclVar()
-  tcltk::tclObj(tcl_choices) = choices
+  tcltk::tclObj(tcl_choices) = choices_chr
   
   
   list_dialog = tcltk::tktoplevel(
@@ -63,7 +73,7 @@ tk_list_dialog = function(choices,
   # Functions (in R, these need to be defined before specified in the tk widgets)
   selection_made = function(){
     sel_index = as.integer(tcltk::tkcurselection(lstbox)) + 1L # Convert to R, interger and from 0-index to 1-index
-    selection <<- choices[sel_index]   
+    selection <<- choices[sel_index]   # Select from original choices, before conversion to charcter
     
     tcltk::tkgrab.release(list_dialog)
     tcltk::tkdestroy(list_dialog)
@@ -80,7 +90,7 @@ tk_list_dialog = function(choices,
   lbl_select = tcltk::ttklabel(parent=list_dialog, text = label_header)
   lstfrm = tcltk::ttkframe(parent=list_dialog) 
   lstbox = tcltk::tklistbox(parent=lstfrm,   
-                     height = if(length(choices) <= 15) length(choices) + 1 else 15,
+                     height = if(length(choices_chr) <= 15) length(choices_chr) + 1 else 15,
                      listvariable = tcl_choices,
                      selectmode = select_mode,
                      yscrollcommand = function(...)tkset(lstscrly,...),
@@ -120,7 +130,7 @@ tk_list_dialog = function(choices,
     tcltk::tkgrid.columnconfigure(lstfrm, 1, weight = 0)
     
   # Handle any preselect --------
-  preselect_indexes = match(preselect, choices)
+  preselect_indexes = match(preselect, choices_chr)
   preselect_indexes = preselect_indexes[preselect_indexes > 0L] - 1L # convert to 0-based
   if(length(preselect_indexes)) {
     if(select_mode == "single") {

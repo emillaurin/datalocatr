@@ -23,7 +23,7 @@
 #  
 # readfile(confirm_and_locate_input("test.db", "test2")) 
 # 
-# With teh above, confirm_and_locate will test to see if the file 'test.db' exists, 
+# With the above, confirm_and_locate will test to see if the file 'test.db' exists, 
 # and prompt the user to select an appropriate file if not. It will then test for
 # a sub (table or view, in this case) named 'test2'. If it does not exist, it will
 # prompt the user to select from a list of tables and views in the database.
@@ -31,16 +31,21 @@
 #
 # Ultimately, it will be a simple test of the input with prompts to select if required.
 #
+# 
+# locate_file = function(caption = NA, expected_file = "", expected_dir = "", multiple = FALSE, filters = NA,  new = FALSE )
+# locate_dir = function(caption = "select directory", expected_dir = "")
+# locate_sub = function(file, caption = NA){
+# locate_input = function(caption = NA, file_caption = caption, sub_caption = caption)
 #
-################################################################################
-# Locate Sub-Modules (determine relative directory) ----------------------------
+# confirm_and_locate_dir = function(expected_dir = "", caption = "select directory", dir_caption = caption)
+# confirm_and_locate_file = function(expected_file, caption = NA, file_caption = caption)
+# confirm_and_locate_input = function(expected_file = "", expected_sub = NA, caption = NA, file_caption = caption, sub_caption = caption)
+#
 
-script_dir = utils::getSrcDirectory(function(dummy) {dummy})
 
-
-################################################################################
-# Source relevant modules. Path differs if script is run interactively or 
-# if it was sourced by another script. 
+  ################################################################################
+  # Source relevant modules. Path differs if script is run interactively or 
+  # if it was sourced by another script. 
   
   script_dir = utils::getSrcDirectory(function(dummy) {dummy})
   
@@ -49,81 +54,131 @@ script_dir = utils::getSrcDirectory(function(dummy) {dummy})
     script_dir = "."
   } 
     
-  
-  ## Use tk_list_dialog, which is a customized version of tk_select.list(), 
-  ## but fall back to tk_select.list if necessary
-  tryCatch(source(file.path(script_dir, "tk_list_dialog_custom.R")),
-           error = function(e){ 
-             # simply use the built-in 
-             tk_list_dialog = function(...) {tcltk::tk_select.list(...)}
-           }
-  )
-  
+
+  ## list_subs (required for helpers for opening files to reveal sub-elements -- tables, layers, queries, sheets )
+  source(file.path(script_dir, "list_subs.R"))
   
   ## file and directory selectors better for use with RStudio
-  try(source(file.path(script_dir, "selector_dialogs.R")))
+  source(file.path(script_dir, "selector_dialogs.R"))
   
   ## s3 oop class and methods for a 'data_path', describing located data
-  try(source(file.path(script_dir, "S3_data_path.R")))
+  source(file.path(script_dir, "S3_data_path.R"))
 
-
+  ## list selector dialog
+  source(file.path(script_dir, "tk_list_dialog.R"))
+  
+  
+## Internal Helpers
+  
+  try_parent_dir_if_non_existent = function(x) {
+    ## Handle missing or non-existent expected_dir
+    # work up recursively until we have a directory that exists
+    depth = sum(unlist(gregexpr("(/)|(\\\\)", x)) > 0)
+    while(!dir.exists(x) & !x %in% c(".", "") & depth > 0) {
+      message(paste("dir:", x, "not found. Trying one level higher"))
+      x = dirname(x)
+      depth = depth - 1
+    }
+    return(x)
+  }
+  
 
 ################################################################################
+#' locate_file
+#'
+#' @param expected_file (optional) a default file 
+#' @param caption (optional) a custom caption for the file selector
+#' @param expected_dir (optional) a default directory  
+#' @param multiple TRUE/FALSE, whether to allow multiple file selections
+#' @param filters file-type filters. Can be either of two formats: a named list or 
+#' @param new 
+#' @param ... 
+#'
+#' @return  chr() path to selected file or ""
+#' @export
+#'
+#' @details 
+#'  filters can be specified in two forms:
+#'  Option 1: name = space-separated extensions
+#'   filters = c("Text" = ".txt .md", 
+#'                CSV = ".csv", 
+#'                Excel = ".xlsx .xls")  
+#'   
+#'   # Option 2: a (named) list of vectors of extensions: 
+#'   filters = list(Text = c(".txt", ".md"), 
+#'                  CSV = ".csv", 
+#'                  "Open Doc" = c("ods", ".fods"))
+#'                  
+#'  Note that the leading "." for extensions is optional
+#' 
+#' @examples
+#' locate_file(caption = "select a file")
+#' locate_file(filters = c("Text" = ".txt, .md", CSV = ".csv", OpenDocSpreadsheet = ".ods .fods"))
+#' 
+#' 
+#' locate_file(expected_file = "test.R", 
+#'             filters = list(test = ".test", text = c(".txt", ".md"), 
+#'             Excel = c("xlsx", "xls"), "Open Doc" = c(".ods", "fods"), CSV = ".csv"))
+#'             
 locate_file = function(expected_file = "",
-                       expected_dir = "", 
                        caption = NA, 
-                       file_caption = caption, 
-                       multi = FALSE, 
+                       expected_dir = "", 
+                       multiple = FALSE, 
                        filters = NA,  # named list of extensions e.g. c(Excel = ".xls .xlsx", csv = ".csv", text = ".txt .md")
-                       default_extension = NA,
-                       new = FALSE ) {
+                       new = FALSE,
+                       ...) {
   
+  # TEPORARY Transition Help. TODO: Remove after a few months
+  if("default_file" %in% ...names()){
+    warning("datalocatr has been updated. Use expected_file instead of default_file")
+    expected_file = list(...)[["default_file"]]
+  }
+  
+  if("default_dir" %in% ...names()){
+    warning("datalocatr has been updated. Use expected_dir instead of default_dir")
+    expected_dir = list(...)[["default_dir"]]
+  }
+  
+  
+  stopifnot(new %in% c(TRUE, FALSE))
   if(length(expected_dir) > 1) stop("expected_dir cannot be a list: ", expected_dir)
   if(length(expected_file) > 1) stop("expected_file cannot be a list: ", expected_file)
   
-  ## File Selector Filters ----
-  if(all(is.na(filters))){
-    
-    filt_typ_ext = "" # no filter
-    
-  } else {
-    
-    fl = filters
-    # add extension of expected file to the list, already there
-    if(!tools::file_ext(expected_file) == "") {
-      fl = c(tools::file_ext(expected_file), fl)
-    }
-    
-    # make sure extensions have leading dot
-    fl[substr(fl, 0, 1) != "."] = paste0(".", fl[substr(fl, 0, 1) != "."])
-    
-    # make sure the names of the filters are complete;replace missing names with filter item, stripping the leading dot
-    if(is.null(names(fl))) {
-      names(fl) = gsub("^\\.", "", fl)
-    } else {
-      names(fl)[is.na(names(fl)) | names(fl) == ""] = gsub("^\\.", "", fl[is.na(names(fl)) | names(fl) == ""])
-    }
-
-    # make a list in format "list {typeName {extension ?extensions ...?}} {typeName 2 {... }}  to send to tcl/tk function
-    # extra {} are req. to properly set up tcl/tk list 
-    filt_typ_ext = paste0("{", names(fl), "} ", "{", fl, "}") 
-    
-    # add an 'all types'; tkgetSaveFile and tkgetOpenFile won't accept single filter type, it seems there is a 2-minimum
-    filt_typ_ext = c(filt_typ_ext, "{all files} { * }")  
-    
-  }
   
   ## Defaults ----
-  if(is.na(expected_dir) | expected_dir == "" ) expected_dir = getwd()
-  if(is.na(expected_file) | expected_file == "")
-  if(is.na(file_caption)) file_caption = paste0("Select ", ifelse(new, "(new) ", ""), "file ", ifelse(expected_file != "", paste0("[", expected_file, "]"), ""))
+  if(is.na(expected_file)) expected_file = ""
   
+  # Move any leading path in expected_file to expected_dir, unless it was also specified, in which case expected_dir takes precedence
+  if(is.na(expected_dir) | expected_dir == "") {
+    expected_dir = dirname(expected_file) 
+  }
+  if(expected_dir == "") expected_dir = getwd()
+  expected_file = basename(expected_file) 
+  
+  ## Handle missing or non-existent expected_dir
+  expected_dir = try_parent_dir_if_non_existent(expected_dir)
+  
+  
+  if(is.na(caption)){
+
+    caption = paste0(
+      na.omit(c("Locate",
+              ifelse(new, "(new)", ""),
+              "file",
+              ifelse(expected_file != "",  paste0("'", expected_file, "'"), "")
+              )
+      ),
+      collapse = " "
+    )
+  }
+    
   
   Selected_File = file_chooser(expected_dir = expected_dir, 
                                expected_file = expected_file,
-                               file_caption = file_caption,
-                               filt_typ_ext = filt_typ_ext,
-                               new = new)
+                               caption = caption,
+                               filters = filters,
+                               new = new,
+                               ...)
 
   return(Selected_File)
 
@@ -131,17 +186,35 @@ locate_file = function(expected_file = "",
 
 
 
-################################################################################
-locate_dir = function(expected_dir = "", caption = "select directory", dir_caption = caption){
+
+#' locate_dir
+#'
+#' @param expected_dir 
+#' @param caption 
+#' @param ... other arguments to be passed to the dir chooser. Currently only 'use_rstudioapi' to force use of rstudioapi 
+#'
+#' @return
+#' @export
+#'
+#' @examples
+locate_dir = function(expected_dir = "",
+                      caption = "select directory", 
+                      ...){
   
-  timeout = 10
-  while(!dir.exists(expected_dir) & timeout > 0) {
-    expected_dir = dirname(expected_dir)
-    timeout = timeout - 1
+  # TEPORARY Transition Help. TODO: Remove after a few months
+  if("default_dir" %in% ...names()){
+    warning("datalocatr has been updated. Use expected_dir instead of default_dir")
+    expected_dir = list(...)[["default_dir"]]
   }
+  
+  if(is.na(expected_dir) | expected_dir == "") expected_dir = getwd() 
+  
+  ## Handle missing or non-existent expected_dir
+  expected_dir = try_parent_dir_if_non_existent(expected_dir)
 
   dir_chooser(expected_dir = expected_dir, 
-              dir_caption = dir_caption)
+              caption = caption,
+              ...)
 
 }
 
@@ -149,125 +222,47 @@ locate_dir = function(expected_dir = "", caption = "select directory", dir_capti
 # wrapper for Windows terminology
 locate_folder = function(...){ locate_dir(...) }
 
+
 ################################################################################
-confirm_and_locate_dir = function(expected_dir = "", caption = "select directory", dir_caption = caption){
+confirm_and_locate_dir = function(expected_dir = "", 
+                                  caption = "select directory", 
+                                  dir_caption = caption,
+                                  ...){
   
   if(!is.na(expected_dir) && dir.exists(expected_dir)) return(expected_dir)
   
-  locate_dir(expected_dir = expected_dir, caption = dir_caption)
+  locate_dir(expected_dir = expected_dir, caption = dir_caption, ...)
   
 }
 
-################################################################################
-list_subs = function(file, warn = TRUE){
-  
-  file_extension = tolower(tools::file_ext(file))
-  
-  stopifnot(is.character(file) && length(file) == 1)
-  if(file_extension == "csv"){ return(NULL)}  # no sub; no warning necessary for csv
-  if(file_extension %in% c("xls", "xlsx", "xlsm")){
-    
-    if(!"readxl" %in% installed.packages()) {
-      print("Installing readxl")  
-      install.packages("readxl")
-    }
-    
-    Tables = readxl::excel_sheets(file)
-    
-    return(Tables)  
-    
-  }
-  
-  if(file_extension %in% c("gpkg", "shp", "spatialite", "kml", "kmz", "nc4", "grb", "gdb", 
-                           "ntf", "osm", "geojson", "gml",
-                           "gpx", "vct", "vdc", "dlg", "tab", "dat", "id", "map", "ind",
-                           "vmds", "sl3", "sfx", "dwf", "dwg", "dxf", "dem", "hdf")) {
-  
-    if(!"sf" %in% installed.packages()) {
-      print("Installing sf")  
-      install.packages("sf")
-    }
-    
-    Tables = sf::st_layers(file)$name
-    
-    return(Tables)  
-    
-  }
-  
-  if(file_extension %in% c("db", "sqlite")){
-    
-    if(!"RSQLite" %in% installed.packages()) {
-      print("Installing RSQLite")  
-      install.packages("RSQLite")
-    }
-    
-    tryCatch({db = RSQLite::dbConnect(RSQLite::SQLite(), file)},
-             warning = function(w){
-               print(paste("Unnable to Connect to database:", file))
-               print("Check that the file path is correct")
-               stop("Unnable to Connect to database:", file)
-             })
-    
-    
-    Tables = RSQLite::dbListTables(db)
-    
-    RSQLite::dbDisconnect(db)
-    
-    return(Tables)  
-    
-  }
-  
-  if(file_extension == "accdb"){
-    
-    if(!"RODBC" %in% installed.packages()) {
-      print("Installing RODBC")  
-      install.packages("RODBC")
-    }
-    
-    tryCatch({db = RODBC::odbcConnectAccess2007( file )},
-             warning = function(w){
-               print(paste("Unnable to Connect to database:", file))
-               print("Check that the file path is correct")
-               print("Check that you have the 64 bit MS Access Drivers Installed")
-               print("The Drivers can be downloaded from: https://www.microsoft.com/en-us/download/details.aspx?id=54920")
-               stop("Unnable to Connect to database:", file)
-             })
-    
-    
-    Tables = subset(RODBC::sqlTables(db), TABLE_TYPE %in% c("TABLE", "VIEW"))[["TABLE_NAME"]]
-    RODBC::odbcClose(db)
-    
-    return(Tables)  
-  }
-  
-  
-  # Not working with a file-type configured
-  if(warn) message(paste("No subs (Table/Sheet/Layer/View/Query) found in", file))
-  return(NULL)
-
-}
 
 ################################################################################
-locate_sub = function(file, caption = NA, sub_caption = caption){
+locate_sub = function(file, caption = NA, 
+                      warn = TRUE,
+                      multiple = FALSE,
+                      expected_sub = NA, 
+                      always_ask = FALSE, 
+                      ...){
   
-  print(file)
-  print(class(file))
   stopifnot(is.character(file) && length(file) == 1)
   
-  if(is.na(sub_caption)) sub_caption = paste("Select Table/Layer/Query/View")
+  if(is.na(caption)) caption = paste("Select sub (table/sheet/layer/query/view)")
   
-  if(!file.exists(file)) stop(paste0("file '", file, "' not found"))
+  if(!file.exists(file)) stop(paste0("file: '", file, "' not found"))
   
-  Tables =  list_subs(file)
-  if(is.null(Tables)) return(NA)
+  subs_in_file = list_subs(file, warn = warn)
   
+  if(length(subs_in_file) == 0 & !always_ask) {
+    #if(warn) warning("No subs in ", file)
+    return(NA)
+  }
   
-  Selected_Table = tk_list_dialog(choices = Tables, 
-                                  multiple = FALSE,
-                                  preselect = FALSE,
-                                  title = sub_caption)
+  selected_sub = tk_list_dialog(choices = subs_in_file, 
+                                multiple = multiple,
+                                preselect = expected_sub,
+                                title = caption)
   
-  return(Selected_Table)
+  return(selected_sub)
   
 }
 
@@ -279,53 +274,89 @@ locate_table = function(...) { locate_sub(...) }
 ################################################################################
 confirm_and_locate_file = function(expected_file, 
                                    caption = NA,
-                                   file_caption = caption){
+                                   file_caption = caption,
+                                   always_ask = FALSE,
+                                   ...){
   # returns file path or FALSE if it cannot be confirmed
   
-  if(!file.exists(expected_file)) {
+  expected_file = as.character(expected_file)
+  file_exists = file.exists(expected_file)
+  if(is.na(caption)){
+    caption = ifelse(file_exists,
+                     paste("Please Confirm file:", expected_file),
+                     paste(expected_file, "not found. Please locate it!")
+    )
+  }
+  
+  if(!file_exists | always_ask) {
     
-    if(is.na(file_caption)) file_caption = paste(expected_file, "not found. Please locate it!")
+    confirmed = locate_file(caption = file_caption,
+                            expected_dir = dirname(expected_file),
+                            expected_file = basename(expected_file),
+                            new = FALSE)
     
-    Conf_File = locate_file(caption = file_caption,
-                       expected_dir = dirname(expected_file),
-                       expected_file = basename(expected_file))
+  }  else {
     
-    # if the user cancels locating, it will return "", set to FALSE for consistent output
-    # if(Conf_File == "") conf-file = FALSE  # TBD. "" may still be acceptable in this case
-    
-  } else {
-    
-    Conf_File = expected_file
+    confirmed = expected_file
     
   }
   
-  return(Conf_File)
+  if(confirmed == "") confirmed = FALSE
+  return(confirmed)
   
 }
-  
+ 
+
 
 ################################################################################
 confirm_and_locate_sub = function(file, 
                         expected_sub = NA,
                         caption = NA,
-                        sub_caption = caption){
+                        always_ask = FALSE,
+                        ...){
 
-  if(!file.exists(file)) stop("file: ", file, " not found")
+  if(!file.exists(file)) stop("file: '", file, "' not found. Use confirm_and_locate_input() to locate both the file and sub")
+
+  available_subs = list_subs(file)
+  if(length(available_subs) == 0) available_subs = ""  # TODO: maybe stop? maybe warn?
   
-  if(expected_sub %in% list_subs(file)) {
-      
-      return(expected_sub)
-      
-  }  
+  if(expected_sub %in% available_subs) {  
+    
+    found = TRUE
+    
+    if(is.na(caption)) {
+      caption = paste0("Please confirm Table/Sheet/Query: '", expected_sub)
+    }
+    
+  } else {
+    
+    found = FALSE 
+    
+    if(is.na(caption)) {
+      caption = paste0("Table/Sheet/Query: '", expected_sub,
+                       "' not found in '", file, "'.\nPlease select one of the existing:")
+    }
+    
+  } 
   
-  if(is.na(sub_caption)) {
-    sub_caption = paste0("Table/Sheet/Query: '", expected_sub, "' not found in '", file, "'.\nPlease select one of the existing:")
+  
+  if(always_ask | !found) {
+    
+    located_sub = tk_list_dialog(choices = available_subs, 
+                                 multiple = FALSE,
+                                 preselect = expected_sub,
+                                 title = caption)
+    
+    # if user cancels table-select, it will return "". Set to NA for consistency
+    if(!is.na(located_sub) && located_sub  == "") located_sub = NA
+    
+    return(located_sub)
+    
+  } else {
+    
+    return(expected_sub) # which has been found/confirmed
+  
   }
-  
-  Located_Sub = locate_sub(file, caption = sub_caption)
-  # if user cancels table-select, it will return "". Set to FALSE for consistency
-  # if(located_table == "") located_table = FALSE  # TBD. "" may still be acceptable in this case
-  return(Located_Sub)
   
 }
 
@@ -333,50 +364,59 @@ confirm_and_locate_sub = function(file,
 confirm_and_locate_table = function(...) { confirm_and_locate_sub(...) }
 
 ################################################################################
-locate_input = function(caption = NA, file_caption = caption, sub_caption = caption){
+locate_input = function(expected_file = NA,
+                        caption = NA, 
+                        file_caption = caption, 
+                        sub_caption = caption, 
+                        always_ask = FALSE,
+                        warn = FALSE,
+                        ...){
   
-  Sel_File = locate_file(file_caption = file_caption)
+  selected_file = locate_file(expected_file = expected_file,
+                              caption = file_caption, 
+                              ...)
+  available_subs = list_subs(selected_file, warn = warn)
   
-  Sel_Sub = locate_sub(file = Sel_File,
-                           sub_caption = sub_caption)
-  
-  
-  if(exists("data_path")){
+  if(length(available_subs) > 0 | always_ask){
     
-    return(data_path(file = Sel_File, sub = Sel_Sub))
+    selected_sub = locate_sub(file = selected_file,
+                              caption = sub_caption,
+                              ...)
     
   } else {
     
-    return(list(file = Sel_File, sub = Sel_Sub))
+    selected_sub = NA
     
   }
+  
+  
+  return(data_path(file = selected_file, sub = selected_sub))
   
 }
 
 ################################################################################
 confirm_and_locate_input = function(expected_file = "", 
                           expected_sub = NA,
-                          locate=TRUE,
                           caption = NA,
                           file_caption = caption,
-                          sub_caption = caption){
+                          sub_caption = caption,
+                          always_ask = FALSE,
+                          ...){
   
-  Conf_File = confirm_and_locate_file(expected_file, file_caption = file_caption)
+  confirmed_file = confirm_and_locate_file(expected_file, 
+                                      file_caption = file_caption,
+                                      always_ask = always_ask,
+                                      new = FALSE,   # Not appropriate for confirm_
+                                      ...)
   
-  if(Conf_File == FALSE) return(FALSE)
+  if(confirmed_file == FALSE | confirmed_file == "") return(FALSE)
   
-  Conf_Sub = confirm_and_locate_sub(Conf_File, expected_sub, sub_caption = sub_caption)
+  confirmed_sub = confirm_and_locate_sub(confirmed_file, expected_sub, 
+                                    caption = sub_caption,
+                                    always_ask = always_ask,
+                                    ...)
   
-  if(exists("data_path")){
-    
-    return(data_path(file = Conf_File, sub = Conf_Sub))
-    
-  } else {
-    
-    return(list(file = Conf_File, sub = Conf_Sub))
-    
-  }
-  
+  return(data_path(file = confirmed_file, sub = confirmed_sub))
   
 }
 

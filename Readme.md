@@ -11,15 +11,23 @@ as excel sheets, database tables, saved-queries or views, spatial layers, etc.
 
 ## Functions:
 
-- locate_file         (a wrapper for tk_file chooser, with a few extras such as default directory and raising window to avoid it hiding behind RStudio. )
-- locate_dir          (select a directory)
-- locate_sub          (a selection list to choose a sub (sheet/layer/view/saved-query))
-- locate_input        (select both a file and a sub --table/layer/view/query-- and returns a named list with file and sub)
-- list_subs           (show all tables/sheets/layers/views/saved-queries in a given Excel, Access, SQLite or Spatial (vector) file)
-- confirm_and_locate_dir    (test for existence of dir --folder--. Returns dir or )
-- confirm_and_locate_file   (tests for existence of expected_file. Returns file path; Prompts for selection if expected is not found)
-- confirm_and_locate_sub    (tests for existence of a expected_sub, within expected_file. Returns sub; Prompts for selection if expected is not found)
-- confirm_and_locate_input  (combination of confirm_and_locate_file and confirm_and_locate_sub. Will confirm & locate expected_file and expected_sub, in order. Returns list(file, sub))
+- locate_file:    select a file; may be tcltk::tk_getOpenFile or rstudioapi::selectFile. Set up to avoid being hidden behind RStudio. 
+- locate_dir:     select a directory
+- locate_sub:     a selection list to choose a sub (sheet/layer/view/saved-query), based on those found in the specified file
+- locate_input:   select both a file and a sub (table/layer/view/query). 
+- list_subs:      show all tables/sheets/layers/views/saved-queries in the selected file. 
+- confirm_and_locate_dir:   test for existence of dir; Requests selection if not found or if `awayas_ask = TRUE`
+- confirm_and_locate_file:  test for existence of expected_file. Returns file path; Prompts for selection if not found or if `awayas_ask = TRUE`
+- confirm_and_locate_sub:   test for existence of a expected_sub within expected_file. Returns sub; Prompts for selection if expected is not found or if `awayas_ask = TRUE`
+- confirm_and_locate_input:   tests for both file and sub. Will confirm & locate expected_file and expected_sub, in order. Returns named list file, sub
+
+
+locate_sub and list_subs work with file types: 
+
+- Excel (.xls, .xlsx), 
+- MS Access (.accdb), 
+- SQLite (.db, .sqlite),
+- Spatial (vector) (.shp, .gdb, .gpkg, etc),
 
 
 ## Use
