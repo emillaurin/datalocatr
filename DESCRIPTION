@@ -1,0 +1,11 @@
+Package:  datalocatr
+Version:  0.2
+Date:  2025-12-10
+Depends:  R (>= 4.0.0)
+Imports: tcltk
+Title:  Datalocatr: Flexible data locating and selection
+Author:  Emil Laurin <emil.laurin@ec.gc.ca>
+Maintainer:  Emil Laurin <emil.laurin@ec.gc.ca>
+Description:  A series of tools to locate and select files and tables, or sheets, or layers within those data files. Can extract sub elements from Excel, Open Document Spreadsheets, MS Access, SQLite, many spatial formats (Geopackages, etc., supported by the sf() package). 
+License:  MIT
+URL: TBD

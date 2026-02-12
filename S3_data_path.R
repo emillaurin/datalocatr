@@ -1,5 +1,4 @@
-# an s3 class for data_path, for file-sub combinations
-# 
+# s3 class for data_path, for file-sub combinations
 
 new_data_path = function(file, sub, 
                              file_extension = "", 
