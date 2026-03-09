@@ -96,6 +96,7 @@ rstudio_file_chooser = function(expected_file,
 } # end rstudio_file_chooser
 
 
+
 tk_file_chooser = function(expected_file, 
                            expected_dir, 
                            caption, 
@@ -235,7 +236,7 @@ file_chooser = function(expected_file,
       
     print("DEBUG - using tcltk")
     
-    selected = rstudio_file_chooser(
+    selected = tk_file_chooser(
       expected_file, 
       expected_dir, 
       caption, 
