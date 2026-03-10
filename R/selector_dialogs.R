@@ -192,6 +192,13 @@ tk_file_chooser = function(expected_file,
   
   selected = tclvalue(selected_tcl)
   
+  if(multiple){
+    # convert from tcl-list to R-vector
+    sel_txt_sub = substr(selected, 2, nchar(selected) - 1) 
+    sel_txt_split = strsplit(sel_txt_sub, split = "} {", fixed = TRUE)[[1]] 
+    selected = sel_txt_split
+  }
+  
   tcltk::tkdestroy(root) 
   
   

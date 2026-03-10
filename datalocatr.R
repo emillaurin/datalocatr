@@ -177,6 +177,7 @@ locate_file = function(expected_file = "",
                                expected_file = expected_file,
                                caption = caption,
                                filters = filters,
+                               multiple = multiple,
                                new = new,
                                ...)
 
