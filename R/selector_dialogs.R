@@ -152,15 +152,16 @@ tk_file_chooser = function(expected_file,
   } # end if/else isna filters
   
   
-  # ATTEMPT TO KEEP ABOVE RSTUDIO  
+  # ATTEMPT TO KEEP THE DIALOG ABOVE RSTUDIO  
   root = tcltk::tktoplevel("width" = 1, "height" = 1)
   on.exit( tcltk::tkdestroy(root) )
   
   tcltk::tkraise(root)
-  tcltk::tkwm.deiconify(root)
-  tcltk::tkraise(root)
+  #tcltk::tkwm.deiconify(root)
+  #tcltk::tkraise(root)
   tcltk::tkgrab.set(root)
   tcltk::tkfocus(root)
+  tcltk::tkwm.withdraw(root)
   
   if(isTRUE(new)){  #allow new file -- use tkgetSaveFile for this
     
@@ -218,11 +219,7 @@ file_chooser = function(expected_file,
      && 
      rstudioapi_pkg_installed_er()) { 
     
-    # Use RStudio-API choosers
-    # Translate arguments and filters to RStudio's required format
-    
-    print("DEBUG - using rstudioapi")
-    
+
     if(multiple) stop("multiple-select is not possible with RStudiO API selectFile. Use use_rstudioapi = FALSE to allow multiple selections")
     
     selected = rstudio_file_chooser(
@@ -234,8 +231,6 @@ file_chooser = function(expected_file,
     
   } else {
       
-    print("DEBUG - using tcltk")
-    
     selected = tk_file_chooser(
       expected_file, 
       expected_dir, 
@@ -261,8 +256,6 @@ dir_chooser = function(expected_dir,
   
   if(use_rstudioapi && Sys.getenv("RSTUDIO") == "1" && rstudioapi_pkg_installed_er()){
     
-    print("DEBUG - using rstudioapi")
-    
     if(is.na(expected_dir)) expected_dir = ""
     
     selected = rstudioapi::selectDirectory(caption = caption, 
@@ -278,11 +271,11 @@ dir_chooser = function(expected_dir,
     on.exit( tcltk::tkdestroy(root) )
     
     tcltk::tkraise(root)
-    tcltk::tkwm.deiconify(root)
-    tcltk::tkraise(root)
+    #tcltk::tkwm.deiconify(root)
+    #tcltk::tkraise(root)
     tcltk::tkgrab.set(root)
     tcltk::tkfocus(root)
-
+    tcltk::tkwm.withdraw(root)
     
     selected_tcl = tcltk::tkchooseDirectory(initialdir = expected_dir, 
                                             mustexist = FALSE,
