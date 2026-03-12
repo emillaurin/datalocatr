@@ -370,11 +370,13 @@ locate_input = function(expected_file = NA,
                         file_caption = caption, 
                         sub_caption = caption, 
                         always_ask = FALSE,
+                        multiple = FALSE,  # applicable to subs
                         warn = FALSE,
                         ...){
   
   selected_file = locate_file(expected_file = expected_file,
                               caption = file_caption, 
+                              multiple = FALSE,  # cannot handle >1 file and subs
                               ...)
   available_subs = list_subs(selected_file, warn = warn)
   
@@ -382,6 +384,7 @@ locate_input = function(expected_file = NA,
     
     selected_sub = locate_sub(file = selected_file,
                               caption = sub_caption,
+                              multiple = multiple,
                               ...)
     
   } else {
@@ -391,7 +394,25 @@ locate_input = function(expected_file = NA,
   }
   
   
-  return(data_path(file = selected_file, sub = selected_sub))
+  # allow returning list with multiple data_paths (one file, many subs)
+  if(multiple == TRUE){
+    
+    
+    dp = list()
+    for(i in 1:length(selected_sub)){
+      
+      dp[[i]] = data_path(selected_file, selected_sub[[i]])
+      
+    }
+    
+  } else {
+    
+    dp = data_path(file = selected_file, sub = selected_sub)
+    
+  }
+    
+    
+  return(dp)
   
 }
 
