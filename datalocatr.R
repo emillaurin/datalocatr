@@ -128,18 +128,6 @@ locate_file = function(expected_file = "",
                        new = FALSE,
                        ...) {
   
-  # TEPORARY Transition Help. TODO: Remove after a few months
-  if("default_file" %in% ...names()){
-    warning("datalocatr has been updated. Use expected_file instead of default_file")
-    expected_file = list(...)[["default_file"]]
-  }
-  
-  if("default_dir" %in% ...names()){
-    warning("datalocatr has been updated. Use expected_dir instead of default_dir")
-    expected_dir = list(...)[["default_dir"]]
-  }
-  
-  
   stopifnot(new %in% c(TRUE, FALSE))
   if(length(expected_dir) > 1) stop("expected_dir cannot be a list: ", expected_dir)
   if(length(expected_file) > 1) stop("expected_file cannot be a list: ", expected_file)
@@ -378,6 +366,7 @@ locate_input = function(expected_file = NA,
                               caption = file_caption, 
                               multiple = FALSE,  # cannot handle >1 file and subs
                               ...)
+  
   available_subs = list_subs(selected_file, warn = warn)
   
   if(length(available_subs) > 0 | always_ask){
