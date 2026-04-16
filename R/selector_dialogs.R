@@ -5,11 +5,12 @@
 #
 
 # TEMPORARY: Use namespace for this variable
-datalocatr_default_use_rstudio_api = FALSE
+.GlobalEnv[["datalocatr_use_rstudio_api"]] = {.Platform$OS.type == "windows"}
 
-rstudioapi_pkg_installed_er = function(){
-  
-  if(!"rstudioapi" %in% installed.packages()) {
+
+confirm_rstudioapi_pkg = function(){
+
+  if(!requireNamespace("rstudioapi", quietly = TRUE)) {
     sel_inst = menu(
         choices = c("Yes", "No"),
         title = "rstudioapi package is recommended when using RStudio. Install?"
@@ -17,29 +18,28 @@ rstudioapi_pkg_installed_er = function(){
     
     if(sel_inst == 1) {
       message("installing")
-      pacman::p_load(rstudioapi)
+      install.packages("rstudioapi", verbose = FALSE)
     } else {
       message(
         "opting for tcltk selectors for remainder of the session",
         "\n",
-        "To use the RStudio file and directory selectors, install the rstdudioapi package manually"
+        "To use the RStudio file and directory selectors, install the rstdudioapi package manually,",
+        "or set 'datalocatr_use_rstudio_api = TRUE', to be asked again"
       )
       
       # TODO: Change this to namespace when this is a package
-      p = parent.env(environment())
-      p[["datalocatr_default_use_rstudio_api"]] = FALSE
+      #p = parent.env(environment())
+      #p[["datalocatr_use_rstudio_api"]] = FALSE
+      .GlobalEnv[["datalocatr_use_rstudio_api"]] = FALSE
     }
-   
   }
   
   # confirm install was successful
-  if("rstudioapi" %in% installed.packages()){
-    return(TRUE)
-  } 
-  
-  return(FALSE)
+  return(requireNamespace("rstudioapi", quietly = TRUE))
   
 }
+
+
 
 
 rstudio_file_chooser = function(expected_file, 
@@ -97,9 +97,9 @@ rstudio_file_chooser = function(expected_file,
 
 
 
-tk_file_chooser = function(expected_file, 
-                           expected_dir, 
-                           caption, 
+tk_file_chooser = function(expected_file = "", 
+                           expected_dir = "", 
+                           caption = "", 
                            filters = NA, 
                            multiple = FALSE,
                            new = FALSE){
@@ -152,17 +152,18 @@ tk_file_chooser = function(expected_file,
   } # end if/else isna filters
   
   
-  # ATTEMPT TO KEEP THE DIALOG ABOVE RSTUDIO  
+  # ATTEMPT TO KEEP THE DIALOG ABOVE RSTUDIO   (create a root, withdraw, then raise it. Set focus for good measure)
   root = tcltk::tktoplevel("width" = 1, "height" = 1)
   on.exit( tcltk::tkdestroy(root) )
   
-  tcltk::tkraise(root)
-  #tcltk::tkwm.deiconify(root)
-  #tcltk::tkraise(root)
+  tcltk::tkwm.withdraw(root) 
+  tcltk::tkwm.minsize(root, 0, 0)
   tcltk::tkgrab.set(root)
   tcltk::tkfocus(root)
-  tcltk::tkwm.withdraw(root)
-  
+  tcltk::tkraise(root)
+  tcltk::tkfocus(root)
+  tcltk::tkwm.deiconify(root)
+
   if(isTRUE(new)){  #allow new file -- use tkgetSaveFile for this
     
     if(multiple) stop("Mutliple file select (multiple = TRUE) is not possible if new = TRUE")
@@ -189,6 +190,8 @@ tk_file_chooser = function(expected_file,
     )
     
   }   
+  
+  tcltk::tkwm.withdraw(root)
   
   selected = tclvalue(selected_tcl)
   
@@ -217,17 +220,16 @@ file_chooser = function(expected_file,
                         filters = NA, 
                         multiple = FALSE,
                         new = FALSE, 
-                        use_rstudioapi = datalocatr_default_use_rstudio_api,  #only applicable if using RStudio
+                        use_rstudioapi = datalocatr_use_rstudio_api,  #only applicable if using RStudio
                         ...) {
   
   if(use_rstudioapi 
      && 
      Sys.getenv("RSTUDIO") == "1" 
      && 
-     rstudioapi_pkg_installed_er()) { 
-    
-
-    if(multiple) stop("multiple-select is not possible with RStudiO API selectFile. Use use_rstudioapi = FALSE to allow multiple selections")
+     confirm_rstudioapi_pkg()
+     && 
+     !multiple) { 
     
     selected = rstudio_file_chooser(
       expected_file, 
@@ -256,12 +258,12 @@ file_chooser = function(expected_file,
 
 
 
-dir_chooser = function(expected_dir, 
-                       caption, 
-                       use_rstudioapi = datalocatr_default_use_rstudio_api,
+dir_chooser = function(expected_dir = "", 
+                       caption = "", 
+                       use_rstudioapi = datalocatr_use_rstudio_api,
                        ...){
   
-  if(use_rstudioapi && Sys.getenv("RSTUDIO") == "1" && rstudioapi_pkg_installed_er()){
+  if(use_rstudioapi && Sys.getenv("RSTUDIO") == "1" && confirm_rstudioapi_pkg()){
     
     if(is.na(expected_dir)) expected_dir = ""
     
@@ -277,19 +279,19 @@ dir_chooser = function(expected_dir,
     root = tcltk::tktoplevel("width" = 1, "height" = 1)
     on.exit( tcltk::tkdestroy(root) )
     
-    tcltk::tkraise(root)
-    #tcltk::tkwm.deiconify(root)
-    #tcltk::tkraise(root)
+    tcltk::tkwm.withdraw(root)
     tcltk::tkgrab.set(root)
     tcltk::tkfocus(root)
-    tcltk::tkwm.withdraw(root)
+    tcltk::tkraise(root)
+    tcltk::tkfocus(root)
+    tcltk::tkwm.deiconify(root)
     
     selected_tcl = tcltk::tkchooseDirectory(initialdir = expected_dir, 
                                             mustexist = FALSE,
                                             title = caption,
                                             parent = root)
         
-        
+    tcltk::tkwm.withdraw(root)    
         
     selected = tclvalue(selected_tcl)
         
