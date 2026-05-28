@@ -565,6 +565,7 @@ confirm_and_locate_input = function(
                                            sub = sub, 
                                            caption = sub_caption,
                                            always_ask = always_ask,
+                                           ...
                                            )
   }
   

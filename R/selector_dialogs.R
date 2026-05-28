@@ -97,7 +97,13 @@ rstudio_file_chooser = function(file,
   )
   
   if(is.null(selected)) selected = "" # for consistency with tk-based chooser
-  
+  # tilde expansions (necessary for RStduio api)
+  if(substr(selected,1,1) == "~") {
+    selected = paste0(path.expand("~"),
+                      substr(selected, 2, nchar(selected)) 
+                      )
+  }
+    
   return(selected)
   
 } # end rstudio_file_chooser
@@ -243,6 +249,13 @@ file_chooser = function(file,
       caption, 
       filters,
       new)  
+    
+    # tilde expansions (necessary for RStduio api)
+    if(substr(selected,1,1) == "~") {
+      selected = paste0(path.expand("~"),
+                        substr(selected, 2, nchar(selected)) 
+      )
+    }
     
   } else {
     
