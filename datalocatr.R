@@ -565,7 +565,7 @@ confirm_and_locate_input = function(
                                            sub = sub, 
                                            caption = sub_caption,
                                            always_ask = always_ask,
-                                           ...)
+                                           )
   }
   
   return(data_path(file = confirmed_file, sub = confirmed_sub))
