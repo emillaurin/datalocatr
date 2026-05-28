@@ -6,6 +6,13 @@
 
 # TEMPORARY: Use namespace for this variable
 .GlobalEnv[["datalocatr_use_rstudio_api"]] = {.Platform$OS.type == "windows"}
+.GlobalEnv[[".datalocatr_tk_first_load"]] = TRUE
+
+attempt_wake_tk = function(){
+  tcltk::tclServiceMode(TRUE)
+  Sys.sleep(0.02)
+  .GlobalEnv[[".datalocatr_tk_first_load"]] = FALSE
+}        
 
 
 confirm_rstudioapi_pkg = function(){
@@ -42,8 +49,8 @@ confirm_rstudioapi_pkg = function(){
 
 
 
-rstudio_file_chooser = function(expected_file, 
-                                expected_dir, 
+rstudio_file_chooser = function(file, 
+                                dir, 
                                 caption, 
                                 filters = NA, 
                                 multiple = FALSE,
@@ -62,8 +69,8 @@ rstudio_file_chooser = function(expected_file,
     
     fl = filters
     # add extension of expected file to the list, already there
-    if(!tools::file_ext(expected_file) == "") {
-      fl = c(tools::file_ext(expected_file), fl)
+    if(!tools::file_ext(file) == "") {
+      fl = c(tools::file_ext(file), fl)
     }
     
     # strip special characters, including "." or "*.", so we can consistently add these
@@ -84,7 +91,7 @@ rstudio_file_chooser = function(expected_file,
   
   selected = rstudioapi::selectFile(
     caption = caption,
-    path = file.path(expected_dir, expected_file),
+    path = file.path(dir, file),
     filter = formatted_filters,
     existing = !new
   )
@@ -97,8 +104,8 @@ rstudio_file_chooser = function(expected_file,
 
 
 
-tk_file_chooser = function(expected_file = "", 
-                           expected_dir = "", 
+tk_file_chooser = function(file = "", 
+                           dir = "", 
                            caption = "", 
                            filters = NA, 
                            multiple = FALSE,
@@ -116,7 +123,7 @@ tk_file_chooser = function(expected_file = "",
     fl = filters
  
     # add extension of expected file to the list, already there
-    exp_ext = tools::file_ext(expected_file)
+    exp_ext = tools::file_ext(file)
     if(!exp_ext == "") {
       names(exp_ext) = exp_ext
       fl = c(exp_ext, fl)
@@ -161,7 +168,6 @@ tk_file_chooser = function(expected_file = "",
   tcltk::tkgrab.set(root)
   tcltk::tkfocus(root)
   tcltk::tkraise(root)
-  tcltk::tkfocus(root)
   tcltk::tkwm.deiconify(root)
 
   if(isTRUE(new)){  #allow new file -- use tkgetSaveFile for this
@@ -171,8 +177,8 @@ tk_file_chooser = function(expected_file = "",
     ## if new file, 
     selected_tcl = tcltk::tkgetSaveFile(   
       parent = root,   
-      initialdir = expected_dir, 
-      initialfile = expected_file,
+      initialdir = dir, 
+      initialfile = file,
       confirmoverwrite = FALSE,
       title = caption,
       filetypes = formatted_filters
@@ -182,8 +188,8 @@ tk_file_chooser = function(expected_file = "",
     
     selected_tcl = tcltk::tkgetOpenFile(   
       parent = root,   
-      initialdir = expected_dir, 
-      initialfile = expected_file,
+      initialdir = dir, 
+      initialfile = file,
       multiple = multiple,
       title = caption,
       filetypes = formatted_filters
@@ -214,8 +220,8 @@ tk_file_chooser = function(expected_file = "",
 
 
 
-file_chooser = function(expected_file, 
-                        expected_dir, 
+file_chooser = function(file, 
+                        dir, 
                         caption, 
                         filters = NA, 
                         multiple = FALSE,
@@ -232,17 +238,23 @@ file_chooser = function(expected_file,
      !multiple) { 
     
     selected = rstudio_file_chooser(
-      expected_file, 
-      expected_dir, 
+      file, 
+      dir, 
       caption, 
       filters,
       new)  
     
   } else {
-      
+    
+    if(Sys.getenv("RSTUDIO") == "1" ) {
+      if(.GlobalEnv[[".datalocatr_tk_first_load"]]) { attempt_wake_tk() }
+      message("Note: file chooser may be hidden behind RStudio")
+    }  
+    
+    
     selected = tk_file_chooser(
-      expected_file, 
-      expected_dir, 
+      file, 
+      dir, 
       caption, 
       filters,
       multiple,
@@ -258,22 +270,27 @@ file_chooser = function(expected_file,
 
 
 
-dir_chooser = function(expected_dir = "", 
+dir_chooser = function(dir = "", 
                        caption = "", 
                        use_rstudioapi = datalocatr_use_rstudio_api,
                        ...){
   
   if(use_rstudioapi && Sys.getenv("RSTUDIO") == "1" && confirm_rstudioapi_pkg()){
     
-    if(is.na(expected_dir)) expected_dir = ""
+    if(is.na(dir)) dir = ""
     
     selected = rstudioapi::selectDirectory(caption = caption, 
-                                           path = expected_dir)
+                                           path = dir)
                                            
     if(is.null(selected)) selected = "" # for consistency with tk based chooser
     
 
   } else {
+    
+    if(Sys.getenv("RSTUDIO") == "1" ) {
+      if(.GlobalEnv[[".datalocatr_tk_first_load"]]) { attempt_wake_tk() }
+      message("Note: directory chooser may be hidden behind RStudio")
+    }  
     
     # ATTEMPT TO KEEP ABOVE RSTUDIO  
     root = tcltk::tktoplevel("width" = 1, "height" = 1)
@@ -283,10 +300,10 @@ dir_chooser = function(expected_dir = "",
     tcltk::tkgrab.set(root)
     tcltk::tkfocus(root)
     tcltk::tkraise(root)
-    tcltk::tkfocus(root)
     tcltk::tkwm.deiconify(root)
     
-    selected_tcl = tcltk::tkchooseDirectory(initialdir = expected_dir, 
+    
+    selected_tcl = tcltk::tkchooseDirectory(initialdir = dir, 
                                             mustexist = FALSE,
                                             title = caption,
                                             parent = root)
