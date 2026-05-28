@@ -6,13 +6,21 @@ source("datalocatr.R")
 locate_file()
 locate_file(use_rstudioapi = FALSE)
 
+locate_dir()
+locate_dir(use_rstudioapi = FALSE)
 
 locate_file("Select a file")
 locate_file(caption = "Select a file for testing purposes")
 locate_file("First Argument is this text...")
 locate_file(expected_file = "test.txt")
-locate_file(expected_file = "test.txt",
-            expected_dir = "test")
+
+locate_file(file = "test.txt",
+            dir = "test")
+locate_file(file = "test.txt",
+            dir = "test",
+            use_rstudioapi = FALSE)
+
+
 locate_file(expected_file = "test/test.txt")
 
 locate_file(expected_file = "test2.txt", new = TRUE)
@@ -38,6 +46,13 @@ locate_file(filters = c("Open Doc" = "*.ods, *.fods"))
 locate_file(filters = c("Excel" = "*.xls, *.xlsx"))
 locate_file(expected_file = "test/test.txt",
             filters = list(Excel = c("xls", "xlsx"), CSV = "csv"))
+
+dp1 = data_path("test/test.ods", "Sheet1")
+dp1
+data_path_exists(dp1)
+confirm_and_locate_input(dp1)
+confirm_and_locate_input("test/test.ods", "Sheet1", always_ask = TRUE)
+confirm_and_locate_input(dp1, "Sheet2")  # should issue warning
 
 
 
@@ -75,6 +90,7 @@ confirm_and_locate_input("test/test.xlsx", "Sheet1", always_ask = TRUE)
 confirm_and_locate_input(expected_file = "test/nosuch.xlsx", expected_sub = "Sheet2", always_ask = TRUE)
 confirm_and_locate_input(expected_file = "test/nosuch.xlsx", expected_sub = "Sheet2", use_rstudioapi = TRUE)
 confirm_and_locate_input("test/test.csv", "sheet1")   # Should this warn that no sub exists? 
+
 confirm_and_locate_input("test/test.xlsx", "doesntexist")
 
 # NEW doesn't make sense in confirm and locate_input...
@@ -83,7 +99,7 @@ confirm_and_locate_input(expected_file = "test/nosuch.xlsx", expected_sub = "She
 
 
 confirm_and_locate_file("test/test.xlsx")
-try(confirm_and_locate_file(caption = "confirm this <not defined> file!"))  # fails, as expected
+try(confirm_and_locate_file(caption = "confirm this <not defined> file!"))  # now asks. Used to fail.
 confirm_and_locate_file("test/nosuch.xlsx", caption = "confirm this <not defined> file!")
 
 
@@ -122,3 +138,11 @@ locate_file("test", expected_dir = paste0(pwd,"\nosuch"))
 locate_file("test", expected_dir = paste0(pwd,"\another"))           
 locate_file("test", expected_dir = paste0(pwd,"/test/&{~"))          
 
+
+dp1 = data_path(file = "a file", sub = "table 1")
+dp2 = data_path(list("a file", "table 1"))
+
+confirm_input("test/test.ods", "Sheet1")
+dp1 = data_path("test/test.ods", "Sheet1")
+confirm_input(dp1)
+data_path_exists(dp1)  # equivalent
