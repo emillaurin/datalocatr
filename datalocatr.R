@@ -251,7 +251,7 @@ locate_sub = function(
   stopifnot(is.character(file) && length(file) == 1)
   
   if(is.na(sub) && "expected_sub" %in% ...names()){
-    sub = ...list()[["expected_sub"]]
+    sub = list(...)[["expected_sub"]]
     warning("argument expected_sub has been deprecated. Please use 'sub' instead")
   }
   
@@ -302,7 +302,7 @@ confirm_and_locate_file = function(
   # returns file path or FALSE if it cannot be confirmed
   
   if(is.na(file) && "expected_file" %in% ...names()){
-    file = ...list()[["expected_file"]]
+    file = list(...)[["expected_file"]]
     warning("argument expected_file has been deprecated. Please use 'file' instead")
   }
   
@@ -346,7 +346,7 @@ confirm_and_locate_sub = function(
 
   
   if(is.na(sub) && "expected_sub" %in% ...names()){
-    sub = ...list()[["expected_sub"]]
+    sub = list(...)[["expected_sub"]]
     warning("argument expected_sub has been deprecated. Please use 'sub' instead")
   }
   
@@ -426,11 +426,11 @@ locate_input = function(
   
   
   if(is.na(file) && "expected_file" %in% ...names()){
-    file = ...list()[["expected_file"]]
+    file = list(...)[["expected_file"]]
     warning("argument expected_file has been deprecated. Please use 'file' instead")
   }
   if(is.na(sub) && "expected_sub" %in% ...names()){
-    sub = ...list()[["expected_sub"]]
+    sub = list(...)[["expected_sub"]]
     warning("argument expected_sub has been deprecated. Please use 'sub' instead")
   }
   
