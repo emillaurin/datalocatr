@@ -1,11 +1,22 @@
-Package:  datalocatr
-Version:  0.2
-Date:  2025-12-10
-Depends:  R (>= 4.0.0)
-Imports: tcltk
-Title:  Datalocatr: Flexible data locating and selection
-Author:  Emil Laurin <emil.laurin@ec.gc.ca>
-Maintainer:  Emil Laurin <emil.laurin@ec.gc.ca>
-Description:  A series of tools to locate and select files and tables, or sheets, or layers within those data files. Can extract sub elements from Excel, Open Document Spreadsheets, MS Access, SQLite, many spatial formats (Geopackages, etc., supported by the sf() package). 
-License:  MIT
-URL: TBD
+Package: datalocatr
+Title: Interactively Confirm (verify exists) and Locate (choose) Directories, Files and Sub-Elements (Tables, Sheets, Layers)
+Version: 0.5.0
+Authors@R: 
+    person("Emil", "Laurin", , email = c("emil.laurin@fastmail.com","emil.laurin@ec.gc.ca"), role = c("aut", "cre"), comment = c(ORCID = "0000-0002-7456-4701"))
+Description: A set of functions to help confirm and locate data files and relevant sub-elements, such as Excel sheets, database tables or saved-queries or views, spatial layers, etc.
+License: MIT + file LICENSE
+Config/roxygen2/version: 8.1.1
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Imports: 
+    tcltk,
+    stats,
+    utils,
+    readxl,
+    readODS,
+    RSQLite,
+Suggests:
+    writexl,
+    sf,
+    RODBC,
+    rstudioapi

@@ -1,2 +1,3 @@
-^.*\.Rproj$
+^datalocatr\.Rproj$
 ^\.Rproj\.user$
+^LICENSE\.md$

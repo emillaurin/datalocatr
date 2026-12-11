@@ -34,7 +34,7 @@ locate_sub and list_subs work with file types:
 ## Use
 
   Use locate_file, locate_dir in the same way one would use file.choose or choose.files or choose.dir.
-  use locoate_sub to select a sheet, table, or layer in an appropriate file type
+  use locste_sub to select a sheet, table, or layer in an appropriate file type
   use locate_input to select both a file and sub
   use confirm_and_locate_  functions to generally proceeed if files/subs exist but select them if not (can also be used to pre-select files and subs)
   
