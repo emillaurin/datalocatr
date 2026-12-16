@@ -13,7 +13,7 @@
 
 # A quick function to help wake the Tcl event loop, for dialogs.
 # This helps keep the dialogs above RStudio (if not using RStudio's built in selectors via rstudioapi)
-datalocatr.env = new.env(parent = emptyenv())
+if(!exists("datalocatr.env")) datalocatr.env = new.env(parent = emptyenv())
 assign("datalocatr_tk_first_load", TRUE, datalocatr.env)  # only need to wake once
 
 

@@ -6,7 +6,8 @@
 
 #.datalocatr_sub_types = list()  # Hopefully a namespace var .... TBD
 # Internal state, file extensions for which we can find, list, select sub-elements
-datalocatr.env = new.env(parent = emptyenv())
+
+if(!exists("datalocatr.env")) datalocatr.env <- new.env(parent = emptyenv())
 datalocatr.env$sub_types <- list()
 
 
@@ -93,7 +94,7 @@ list_subs = function(file, warn = TRUE, ...){
     return(req_pkgs)
   }
 
-  type_req_pkgs = datalocatr.env$sub_type[[type]][["pkg"]]
+  type_req_pkgs = datalocatr.env$sub_types[[type]][["pkg"]]
   if(type_req_pkgs != "" && length(load_pkgs_return_missing(type_req_pkgs))) {
     # required package is not installed...
     if(interactive()) ask_install_packages(load_pkgs_return_missing(type_req_pkgs), type_req_pkgs)
@@ -102,7 +103,7 @@ list_subs = function(file, warn = TRUE, ...){
     if(length(remaining_missing)) stop("Unable to list subs for ",  tools::file_ext(file), ". Package: ", remaining_missing, " is required. Install this first.")
   }
 
-  do.call(datalocatr.env$sub_type[[type]][["fn"]], list(file, ...))
+  do.call(datalocatr.env$sub_types[[type]][["fn"]], list(file, ...))
 
 }
 
@@ -213,7 +214,8 @@ add_datalocatr_sub_type = function(extensions, fn, pkg_req = "", sub_by_number =
         sub_by_number = sub_by_number
       )
 
-      datalocatr.env$sub_type[[e]] <- value
+      datalocatr.env$sub_types[[e]] <- value
+
       #.GlobalEnv[[".datalocatr_sub_types"]][[e]] = value
     }
 }
@@ -232,7 +234,7 @@ add_datalocatr_sub_type = function(extensions, fn, pkg_req = "", sub_by_number =
 remove_datalocatr_sub_type = function(extensions) {
   for(e in extensions){
     if(substr(e, 1, 1) == ".") e = substr(e, 2, nchar(e))
-    datalocatr.env$sub_type[[e]] <- NULL
+    datalocatr.env$sub_types[[e]] <- NULL
     #.GlobalEnv[[".datalocatr_sub_types"]][[e]] = NULL
 
   }
@@ -254,7 +256,7 @@ remove_datalocatr_sub_type = function(extensions) {
 #' are_numeric_subs_supported("commaseparated.csv")
 are_numeric_subs_supported = function(file){
 
-  supported = datalocatr.env$sub_type[[tools::file_ext(file)]][["sub_by_number"]]
+  supported = datalocatr.env$sub_types[[tools::file_ext(file)]][["sub_by_number"]]
 
   if(is.null(supported)) return(FALSE)
 
@@ -271,7 +273,7 @@ are_numeric_subs_supported = function(file){
 #' @examples
 #' datalocatr_supported_sub_extensions()
 datalocatr_supported_sub_extensions = function() {
-  sub_exts = names(datalocatr.env$sub_type)
+  sub_exts = names(datalocatr.env$sub_types)
 
   return(sub_exts)
 }
