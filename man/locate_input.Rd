@@ -8,6 +8,7 @@ locate_input(
   file = NA,
   sub = NA,
   caption = NA,
+  filters = NA,
   file_caption = caption,
   sub_caption = caption,
   always_ask = FALSE,
@@ -22,6 +23,11 @@ locate_input(
 \item{sub}{(optional) a default sub-element to start (will pre-select in the list).}
 
 \item{caption}{(optional) a caption for the selection dialogs.}
+
+\item{filters}{(optional) file-type filters. A lists of named vectors, each named
+for the general type, and containing the associated extensions. For example:
+\code{filters = list(Excel = c(".xls", ".xlsx"), Text = ".txt", "Open Doc" = c(".ods", ".fods"))}.
+The leading "." for extensions is optional.}
 
 \item{file_caption}{(optional) a caption specifically for the file-selection dialog.}
 

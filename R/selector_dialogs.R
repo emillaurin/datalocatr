@@ -49,27 +49,29 @@ rstudio_file_chooser = function(file,
   # It only accepts one filter (though that can have several extensions)
   # (e.g.: "name (*.x; *.y; etc)")
 
-  if(all(is.na(filters))){
+  if(all(is.na(filters) | filters == "")){
 
     formatted_filters = NA
 
   } else {
 
-    fl = filters
     # add extension of expected file to the list, already there
     if(!tools::file_ext(file) == "") {
-      fl = c(tools::file_ext(file), fl)
+      filters = c(tools::file_ext(file), filters)
     }
 
     # strip special characters, including "." or "*.", so we can consistently add these
-    fl_nopunct = gsub("[[:punct:]]", "", fl, perl = TRUE)
+    fl_nopunct = trimws(lapply(unlist(filters), function(x){gsub("[[:punct:]]", " ", x, perl =TRUE)}))
 
     # make sure extensions have leading "*.". Both first element, and successive elements
-    fl_starfmt = paste0("*.", gsub("[[:space:]]", " *.", fl_nopunct, perl =TRUE))
+    fl_starfmt = paste0("*.", gsub("[[:space:]]+", " *.", fl_nopunct, perl =TRUE))
 
-    # Make sure names are complete....
-    fl_names = names(fl)
-    if(is.null(fl_names) | length(fl_names) > 1 || fl_names == "") {fl_names = "File Types:"}
+
+    # Prepare the names. RStudio api must have only one category (one name)
+    fl_names = names(filters)
+    if(is.null(fl_names) | length(fl_names) > 1 || fl_names == "") {
+      fl_names = "File Types:"
+    }
 
     # combine name and filter glob
     formatted_filters = paste0(fl_names, " (", paste(fl_starfmt, collapse = " "), ")")
@@ -107,50 +109,50 @@ tk_file_chooser = function(file = "",
 
 
   # Translate arguments and filters to TK's required format
-  if(all(is.na(filters))){
+  if(all(is.na(filters) | filters == "")){
 
     formatted_filters = "" # no filter
 
   } else {
     # format filters for tk (as a TCL-list of name = ext, e.g.: "{Excel = *.xlsx} {R = *.R}")
 
-    fl = filters
-
     # add extension of expected file to the list, already there
     exp_ext = tools::file_ext(file)
     if(!exp_ext == "") {
       names(exp_ext) = exp_ext
-      fl = c(exp_ext, fl)
+      filters = c(exp_ext, filters)
     }
 
-    # make sure extensions have leading dot. Both first element, and successive elements
-    fl_pre = lapply(fl, \(x) gsub("[[:punct:]]", " ", x, perl =TRUE)) |>
-      lapply(trimws) |>
-      lapply(\(x)paste0(".", x)) |>
-      lapply(\(x) paste0("{", paste(x, collapse = " "), "}"))
+    # make sure extensions have leading dot, no invalid puncutation otherwise.
+    # Both first element, and successive elements
 
+    fl_nopunct = lapply(filters, function(x){trimws(gsub("[[:punct:]]", "", x, perl =TRUE))})
+    fl_nppredot = lapply(fl_nopunct, function(x){paste0(".", x)})
+
+    # add curly-braces, as required for tcl/tk
+    fl_tcllist = lapply(fl_nppredot, function(x){paste0("{", paste(x, collapse = " "), "}")})
 
     # make sure the names of the filters are complete;replace missing names with filter item, stripping the leading dot
-    if(is.null(names(fl_pre))) {
-      fl_names = sapply(fl, \(x) gsub("[[:punct:]]", "", x[[1]]))
+    if(is.null(names(fl_tcllist))) {
+      fl_names = sapply(filters, function(x){gsub("[[:punct:]]", "", x[[1]])})
     } else {
-      fl_names = names(fl_pre)
-      auto_names = lapply(fl, \(x) gsub("[[:punct:]]", "", x[[1]]))
+      fl_names = names(fl_tcllist)
+      auto_names = lapply(filters, function(x){gsub("[[:punct:]]", "", x[[1]])})
       fl_names[is.na(fl_names) | fl_names == ""] = auto_names[is.na(fl_names) | fl_names == ""]
     }
 
     # make a list in tcl format: "{typeName {extension ?extensions ...?}} {typeName 2 {... }}
     #to send to tcl/tk function
     # extra {} are required to properly set up tcl/tk list
-    fl_fmt1 = paste0("{{", fl_names, "} ", fl_pre, "}")
+    fl_tcltk_named = paste0("{{", fl_names, "} ", fl_tcllist, "}")
 
     # add an 'all types'; tkgetSaveFile and tkgetOpenFile won't accept single filter type, it seems there is a 2-minimum
-    fl_fmt2 = c(fl_fmt1, "{{All Files} {*}}")
+    fl_tcltk_complete = c(fl_tcltk_named, "{{All Files} {*}}")
 
     # combine all filters into one string (parsed back out by Tcl/Tk)
-    formatted_filters = paste(fl_fmt2, collapse = " ")
+    formatted_filters = paste(fl_tcltk_complete, collapse = " ")
 
-  } # end if/else isna filters
+  } # end if/else is.na filters
 
 
   # ATTEMPT TO KEEP THE DIALOG ABOVE RSTUDIO

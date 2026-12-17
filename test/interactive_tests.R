@@ -89,10 +89,13 @@ locate_file(file = NA,
             caption = NA)
 
 
-locate_file(filters = c("Open Doc" = "*.ods, *.fods"))
-locate_file(filters = c("Excel" = "*.xls, *.xlsx"))
-locate_file(file = file.path(test_dir, "test.txt"),
-            filters = list(Excel = c("xls", "xlsx"), CSV = "csv"))
+  # testing filters
+  locate_file(filters = c(""))
+  locate_file(filters = c("Open Doc" = c("*.ods", "*.fods")))  # not exactly the target format, should be list(ODS = c(".ods", "fods")), not 'c' (messes up names) and no *, but this should still work
+  locate_file(filters = list("Open Doc" = c("*.ods", "*.fods")))  # correct format
+  locate_file(filters = c("Excel" = "*.xls, *.xlsx"))   # technically incorrect, but still works
+  locate_file(file = file.path(test_dir, "test.txt"),
+              filters = list(Excel = c("xls", "xlsx"), CSV = "csv"))   # correct format, but missing specified file type, which will be added
 
 dp1 = data_path(file.path(test_dir, "test.ods"), "Sheet1")
 dp1

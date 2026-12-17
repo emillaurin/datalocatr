@@ -23,10 +23,10 @@ locate_file(
 
 \item{multiple}{TRUE/FALSE, whether to allow multiple file selections}
 
-\item{filters}{file-type filters. A named lists with either of two formats:
-either one character of space separated extensions \verb{c(Excel =  ".xls .xlsx", Text = ".txt", "Open Doc" = ".ods .fods"))},
-or of a vector of associated extensions \code{c(Excel = c(".xls", ".xlsx"), Text = ".txt", "Open Doc" = c(".ods", ".fods"))}.
-Note that the leading "." for extensions is optional.}
+\item{filters}{(optional) file-type filters. A lists of named vectors, each named
+for the general type, and containing the associated extensions. For example:
+\code{filters = list(Excel = c(".xls", ".xlsx"), Text = ".txt", "Open Doc" = c(".ods", ".fods"))}.
+The leading "." for extensions is optional.}
 
 \item{new}{Logical, whether to allow selection of a new, non-existing file.}
 
@@ -45,13 +45,17 @@ Unlike \code{\link[=choose.files]{choose.files()}}, locate_file() works cross-pl
 if(interactive()) {
 
 locate_file(caption = "select a file")
-locate_file(filters = c("Text" = ".txt, .md",
-                        CSV = ".csv", OpenDocSpreadsheet = ".ods .fods"))
+
+locate_file(filters = list("Text" = c(".txt", ".md"),
+                        CSV = ".csv",
+                        ODS = c(".ods", ".fods"),
+                        Excel = c("xlsx", ".xls"))
+            )
 
 
-locate_file(file = "test.R",
-            filters = list(test = ".test", text = c(".txt", ".md"),
-            Excel = c("xlsx", "xls"), "Open Doc" = c(".ods", "fods"), CSV = ".csv"))
+locate_file(file = file.path(system.file("extdata", package = "datalocatr"), "test.txt"),
+            filters = list(test = ".test", text = c(".txt", ".md"))
+            )
 
 }
 }
