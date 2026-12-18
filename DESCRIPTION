@@ -1,9 +1,13 @@
 Package: datalocatr
-Title: Interactively Confirm (verify exists) and Locate (choose) Directories, Files and Sub-Elements (Tables, Sheets, Layers)
+Title: Interactively Locate (choose) Directories, Files and Sub-Elements (Tables, Sheets, Layers)
 Version: 0.5.0
 Authors@R: 
     person("Emil", "Laurin", , email = c("emil.laurin@fastmail.com","emil.laurin@ec.gc.ca"), role = c("aut", "cre"), comment = c(ORCID = "0000-0002-7456-4701"))
-Description: A set of functions to help confirm and locate data files and relevant sub-elements, such as Excel sheets, database tables or saved-queries or views, spatial layers, etc.
+Description: Dialogs and functions to help confirm and locate (choose) data 
+    files and relevant sub-elements, such as Excel and ODS sheets, file-database 
+    tables or saved-queries, etc. In short, an alternative to 
+    to 'choose.files', 'file.choose' and sub-element identifiers like 
+    'readxl::excel_sheets' or 'readODS::ods_sheets()'.
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
@@ -20,3 +24,5 @@ Suggests:
     sf,
     RODBC,
     rstudioapi
+URL: https://github.com/emillaurin/datalocatr
+BugReports: https://github.com/emillaurin/datalocatr/issues

@@ -7,27 +7,31 @@ as excel sheets, database tables, saved-queries or views, spatial layers, etc.
 ## Author
 
 - Emil Laurin
-- emil.laurin@ec.gc.ca
+- emil.laurin@fastmail.com; emil.laurin@ec.gc.ca
+
 
 ## Overview
 
-`locate_file()` can be used as a drop-in replacement for `file.choose()`, 
-choose.files(). `locate_dir()` is a drop-in repalcement for `dir.choose()`. Both offer
-more consistent naming, and a few extra options (such as selecting multiple files).
+datalocatr provides dialogs for selecting directories, files and sub-elements, 
+such as Excel or ODS worksheets, or RSQLite or (on Windows) MS Access tables 
+and saved queries/views. The accessible sub-elements is extensible as well.
 
-`datalocatr` also allows easy listing and selection of sub-elements, such as Excel or 
-ODS worksheets, or RSQLite or (on Windows) MS Access tables and saved queries/views. 
-`list_subs()` can show the available sub elements (sheets, tables,etc),`locate_sub()` 
-provides a dialog to select from available sub-elements. locate_input() is a 
-combination of `locate_file()` and `locate_sub()` and returns a two-element list
-of the file- and sub- selected.
+- `locate_file()` can be used as a drop-in replacement for `file.choose()`, and
+`choose.files()`. It offers offer more consistent naming, and a few extra options 
+(such as file-type filters and selecting multiple files).
+- `locate_dir()` is a drop-in replacement for `dir.choose()`. 
+- `list_subs()` can show the available sub elements (sheets, tables, etc) for a file 
+- `locate_sub()` can be used to select a sub-element
+- `locate_input()` can be used to select both a file- and a sub-element (sheet, table, layer),
+if appropriate for the file type.
+- confirm_and_locate functions, `confirm_and_locate_dir()`, `confirm_and_locate_file()`,
+`confirm_and_locate_sub()` and `confirm_and_locate_input()` can be used
+to automate verifying and returning an expected file/sub-element if they exists, and
+prompting the user to find select them if they were not found.
 
-`datalocatr` also provides functions to confirm (and return) a file, directory, 
-sub-element, or a full input (file-path and sub-element), and will prompt a user
-to find and select if the specified input isn't found. 
 
 Additional file-sub-element methods can be added using `add_datalocatr_sub_type()`,
-and providing the appropriate function (and packages). To see supported file types
+to specify the appropriate function (and packages). To see supported file types
 use `datalocatr_supported_sub_extensions()`
 
 
@@ -50,65 +54,68 @@ locate_sub and list_subs work (out of the box) with file types:
 - Excel (.xls, .xlsx), 
 - MS Access (.accdb)   (if appropriate drivers are available),  
 - SQLite (.db, .sqlite),
-- Spatial (vector) (.shp, .gdb, .gpkg, etc),
+- Spatial (vector) (.shp, .gdb, .gpkg, etc, supported by the `sf` package),
 
+
+## Installation
+
+To install from github:
+  
+``` r
+# install.packages("devtools")
+devtools::install_github("https://github.com/emillaurin/datalocatr")
+```
 
 
 ## Use
 
-  Use locate_file, locate_dir in the same way one would use file.choose or choose.files or choose.dir.
-  use locste_sub to select a sheet, table, or layer in an appropriate file type
-  use locate_input to select both a file and sub
-  use confirm_and_locate_  functions to generally proceeed if files/subs exist but select them if not (can also be used to pre-select files and subs)
+- Use `locate_file()` and, `locate_dir()` in the same way one would use `file.choose()` or `choose.files()` or `choose.dir()`.
+- use `locate_sub()` to select a sheet, table, or layer in an appropriate file type
+- use locate_input() to select both a file and sub (each in turn)
+  + this is perhaps the most useful piece of datalocatr
+- use `confirm_and_locate_`  functions to automate scripts with file or sub-elements that should exist,
+  with the fallback of a dialog requesting the user locate if they don't
   
-    any_file = locate_file()
-    a_file = locate_file(dir = "~/Desktop/Dir_with_file_a", caption = "Select 'a' file...")
+See examples for more.
     
-    b_file = confirm_and_locate_file("file.sqlite")
-    
-    a_table = confirm_and_locate_sub("test/test.xlsx", "Sheet1")   # won't ask if the file / sub(sheet) are found
-    a_table = confirm_and_locate_sub("test/test.xlsx", "Sheet1", always_ask = TRUE)   # will ask
-    
-    list_subs("test/test.xlsx")
-
 ## Details
 
-the locate_input and confirm_and_locate_input functions return a data_path object, 
-which is effectively a named list of 'file' and 'sub'.
+locate_file, locate_dir return a character file-path or "" if nothing is selected.
+The path returned is the absolute. The confirm_and_locate_ variants will return a
+character vector of the specified path, in the same format provided (relative or absolute).
+If the file or directory is not found, the path selected by the user is absolute (or "").
+
+
+The locate_input and confirm_and_locate_input functions return a (s3) data_path object, 
+which is effectively a two-element named list of 'file' and 'sub'.
 
 One can use `data_path_exists(file, sub)` to test if the data path points to a valid, 
 existing item. 
 
-### Use with readfile 
-The data_path objects are designed to work well with the `readfile` function. For example:
- 
-    readfile(confirm_and_locate_input(file = "test.db", sub = "test2"))
-
-This will test for the expected inputs of the table (or view) test2 in the sqlite 
-database test.db and read them into R. If these aren't found, the user will be prompted 
-to select the file and table/view in turn. 
-
-With the above, confirm_and_locate_input() will test to see if the file 'test.db' exists, 
-and prompt the user to select an appropriate file if not. It will then test for
-a sub (table or view, in this case) named 'test2'. If it does not exist, it will
-prompt the user to select from a list of tables and views in the database.
-The final selection of file and sub will be passed to readfile.
 
 ## Examples
 
 ```r
 
+# locate a directory
+
+  locate_dir(caption = "choose a directory")
+
+
 # locate_file
   
-  # Using a file that (probably) doesn't exist:
-  # the selector dialog will start at the file/directory specified, and will pre-select if it exists.
+  locate_file(caption = "choose a file")
+  
+  # locating a file, the selector dialog will start at the file/directory specified and will pre-select if it exists.
   chosen_file = locate_file(file = "~/Desktop/nosuch.ods",
                             caption = "example of selecting a file")  
+  chosen_file
   
-  # Using packaged example files:
+  # Using package example files:
   examples_dir = system.file("extdata", package = "datalocatr")
   
-  test_ods = locate_file(file = file.path(examples_dir, "test.ods"))
+  
+  test_ods = locate_file(file = "test.ods", dir = examples_dir)
   
   test_ods
   
@@ -147,11 +154,12 @@ The final selection of file and sub will be passed to readfile.
                            sub = "Sheet1")
   
   # you cal also force the dialog to show, with always_ask = TRUE
-    confirm_and_locate_input(file = file.path(examples_dir, "test.xlsx"), 
-                           sub = "Sheet1",
-                           always_ask = TRUE)
+    confirm_and_locate_input(file = "test.xlsx",
+                             dir = examples_dir,
+                             sub = "Sheet1",
+                             always_ask = TRUE)
                            
-  # if the file or sub don't exist, the user will be prompted to select (each in turn)
+  # if the file or sub don't exist, the user will be prompted to select (each that is missing, in turn)
   confirm_and_locate_input(file.path(examples_dir, "test.xlsx"), 
                            sub = "NoSuchWorkSheet")
                            
