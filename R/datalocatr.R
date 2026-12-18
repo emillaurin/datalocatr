@@ -504,6 +504,11 @@ locate_input = function(
                               multiple = FALSE,  # cannot handle >1 file and subs
                               ...)
 
+
+  # If no file selected, sub is NA; return a blank/NA datapath
+  if(selected_file == "") return(data_path(file = selected_file, sub = NA))
+
+
   available_subs = list_subs(selected_file, warn = warn)
 
   if(length(available_subs) > 0 | always_ask){
